@@ -3,6 +3,13 @@
 > **Cryptographic Holiday Code-Freeze & Ephemeral Break-Glass Plane for Production Infrastructure & AI Agents**  
 > Built for **WeMakeDevs × AWS Winter Hacks 2026** (*"Make winter easier for someone or bring a little festive cheer"*).
 
+### Live Deployed Instance (Azure App Service Linux · `NODE:24-lts` + Python 3 + Cedar WASM)
+- **Landing Page & Chaptered Demo Video:** https://frostlock-plane.azurewebsites.net/landing
+- **Instant Zero-Login Judge Auto-Replay:** https://frostlock-plane.azurewebsites.net/?replay=nye-surge-2026
+- **Live Command Plane:** https://frostlock-plane.azurewebsites.net
+- **Formal Cedar What-If Regression Lab:** https://frostlock-plane.azurewebsites.net/policies
+- **Return-from-Vacation Replay Diff:** https://frostlock-plane.azurewebsites.net/replay
+
 ### The 10-Second Story
 It's Christmas Eve. 80% of engineers are off-grid on winter holiday—including checkout owner **Maya Lin**, skiing in Hokkaido under strict Do-Not-Disturb. A runaway promo campaign saturates a shared Redis cluster beneath frozen holiday checkout. An autonomous AI SRE agent tries to deploy a hotfix, and a panicked responder eyes flushing Redis. Either move breaks checkout or ruins Maya's holiday.
 
@@ -12,7 +19,7 @@ It's Christmas Eve. 80% of engineers are off-grid on winter holiday—including 
 
 ## Live Demo Walkthrough (3.09 MB Compressed 720p VP9 Capture)
 
-> **Product Landing Page & Chaptered Video Player:** [docs/index.html](docs/index.html) (standalone static page) · or visit `http://127.0.0.1:4310/landing` when running locally.
+> **Live Hosted Landing Page & Chaptered Video Player:** https://frostlock-plane.azurewebsites.net/landing · standalone static file: [docs/index.html](docs/index.html)
 
 <video src="https://raw.githubusercontent.com/keshavdhingra001/frostlock/main/docs/assets/frostlock-demo.webm" poster="docs/assets/frostlock-poster.png" controls muted playsinline width="100%"></video>
 
