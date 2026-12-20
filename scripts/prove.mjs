@@ -49,7 +49,7 @@ runStep(
 runStep(
   'MCP Guardrail Server (JSON-RPC stdio) + CI/CD Freeze Gate CLI',
   process.execPath,
-  ['--test', 'mcp-server/test/mcp-and-cli.test.mjs'],
+  ['--test', 'mcp-server/test/mcp-and-cli.test.mjs', 'mcp-server/test/agent-freeze.test.mjs'],
 );
 
 // 4. AWS CDK Infrastructure Build + Least-Privilege IAM & Fail-Closed Assertions

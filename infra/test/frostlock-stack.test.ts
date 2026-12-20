@@ -72,6 +72,12 @@ describe('FROSTLOCK AWS CDK Security & Architecture Assertions', () => {
           'logs:PutResourcePolicy',
           'logs:DescribeResourcePolicies',
           'logs:DescribeLogGroups',
+          // Amazon Polly / Transcribe streaming expose no resource ARNs for these inference calls
+          'polly:SynthesizeSpeech',
+          'transcribe:StartStreamTranscription',
+          'transcribe:StartStreamTranscriptionWebSocket',
+          // ECR auth token is account-global (Fargate execution role pulling the CDK image asset)
+          'ecr:GetAuthorizationToken',
         ]);
         const isRequiredGlobalServiceApi = actions.every((a: string) => allowedGlobalActions.has(a));
         if (!isRequiredGlobalServiceApi) {

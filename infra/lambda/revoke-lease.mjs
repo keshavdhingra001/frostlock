@@ -1,14 +1,19 @@
 import crypto from 'node:crypto';
 import { DynamoDBClient, PutItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
+import { IAMClient, PutRolePolicyCommand } from '@aws-sdk/client-iam';
+import { REVOKE_POLICY_NAME, buildRevokeOlderSessionsPolicy, roleNameFromArn } from './breakglass-policy.mjs';
 
 /**
  * Exact-time Lease Revocation & Manual Kill-Switch Lambda.
  * Atomically transitions DynamoDB lease status from ACTIVE -> EXPIRED/REVOKED,
  * appends TUNNEL_SEVERED audit record, and optionally signals the Go tsnet proxy.
+ * On a manual kill switch it also revokes every live STS session of the break-glass role using the
+ * standard IAM pattern (inline role policy: Deny * when aws:TokenIssueTime < now).
  */
 export function createHandler(deps = {}) {
   const ddb = deps.ddb ?? new DynamoDBClient({});
   const fetchImpl = deps.fetch ?? globalThis.fetch;
+  let iam = deps.iam;
 
   return async (event) => {
     const leaseId = event?.pathParameters?.leaseId ?? event?.leaseId;
@@ -59,6 +64,21 @@ export function createHandler(deps = {}) {
       );
     }
 
+    let activeSessionsRevoked = false;
+    const roleName = roleNameFromArn(process.env.BREAKGLASS_ROLE_ARN);
+    const wantsSessionRevoke = event?.revokeActiveSessions === true || nextStatus === 'REVOKED';
+    if (wantsSessionRevoke && roleName) {
+      iam = iam ?? new IAMClient({});
+      await iam.send(
+        new PutRolePolicyCommand({
+          RoleName: roleName,
+          PolicyName: REVOKE_POLICY_NAME,
+          PolicyDocument: JSON.stringify(buildRevokeOlderSessionsPolicy(Date.parse(severedAtIso))),
+        }),
+      );
+      activeSessionsRevoked = true;
+    }
+
     let proxyNotified = false;
     if (process.env.EXTERNAL_PROXY_URL && fetchImpl) {
       const url = `${process.env.EXTERNAL_PROXY_URL.replace(/\/+$/, '')}/admin/revoke/${encodeURIComponent(leaseId)}`;
@@ -66,7 +86,7 @@ export function createHandler(deps = {}) {
       proxyNotified = true;
     }
 
-    return respond(200, { ok: true, leaseId, status: nextStatus, reason, severedAtIso, proxyNotified });
+    return respond(200, { ok: true, leaseId, status: nextStatus, reason, severedAtIso, proxyNotified, activeSessionsRevoked });
   };
 }
 

@@ -14,6 +14,11 @@ export interface SagaConstructProps {
   ledger: FrostlockLedgerConstruct;
   breakglassRoleArn: string;
   schedulerTargetRoleArn: string;
+  /** Real AWS resource a break-glass lease grants access to (demo: a DynamoDB table). */
+  breakglassTargetTableArn: string;
+  /** Amazon Bedrock model / inference profile id for the investigator (default: us.amazon.nova-pro-v1:0). */
+  bedrockModelId?: string;
+  retainData?: boolean;
 }
 
 export class FrostlockSagaConstruct extends Construct {
@@ -84,6 +89,7 @@ export class FrostlockSagaConstruct extends Construct {
       {
         LEASES_TABLE: props.ledger.leasesTable.tableName,
         AUDIT_TABLE: props.ledger.auditLedgerTable.tableName,
+        BREAKGLASS_ROLE_ARN: props.breakglassRoleArn,
       },
     );
 
@@ -102,6 +108,7 @@ export class FrostlockSagaConstruct extends Construct {
         LEASES_TABLE: props.ledger.leasesTable.tableName,
         AUDIT_TABLE: props.ledger.auditLedgerTable.tableName,
         BREAKGLASS_ROLE_ARN: props.breakglassRoleArn,
+        BREAKGLASS_TARGET_TABLE_ARN: props.breakglassTargetTableArn,
       },
     );
 
@@ -134,7 +141,7 @@ export class FrostlockSagaConstruct extends Construct {
       {
         TOPOLOGY_TABLE: props.ledger.topologyTable.tableName,
         HANDOFFS_TABLE: props.ledger.handoffsTable.tableName,
-        BEDROCK_MODEL_ID: 'us.amazon.nova-pro-v1:0',
+        BEDROCK_MODEL_ID: props.bedrockModelId ?? 'us.amazon.nova-pro-v1:0',
       },
     );
 
@@ -197,6 +204,15 @@ export class FrostlockSagaConstruct extends Construct {
     props.ledger.leasesTable.grant(this.witnessCallbackFn, 'dynamodb:GetItem', 'dynamodb:UpdateItem');
     props.ledger.leasesTable.grant(this.revokeLeaseFn, 'dynamodb:UpdateItem');
     props.ledger.auditLedgerTable.grant(this.revokeLeaseFn, 'dynamodb:PutItem');
+    // Kill switch: write the "revoke older sessions" inline policy onto the break-glass role ONLY.
+    this.revokeLeaseFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        sid: 'AllowRevokeBreakGlassActiveSessions',
+        effect: iam.Effect.ALLOW,
+        actions: ['iam:PutRolePolicy'],
+        resources: [props.breakglassRoleArn],
+      }),
+    );
 
     // Load canonical shared ASL workflow directly from saga/breakglass-saga.asl.json
     const candidatePaths = [
@@ -213,7 +229,7 @@ export class FrostlockSagaConstruct extends Construct {
     const logGroup = new logs.LogGroup(this, 'SagaLogGroup', {
       retention: logs.RetentionDays.ONE_YEAR,
       encryptionKey: props.kmsKey,
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
+      removalPolicy: props.retainData === false ? cdk.RemovalPolicy.DESTROY : cdk.RemovalPolicy.RETAIN,
     });
 
     this.stateMachine = new sfn.StateMachine(this, 'BreakGlassSaga', {

@@ -44,6 +44,7 @@ describe('Real AWS SDK v3 & Cedar WASM Lambda Handler Execution', () => {
     const stsCalls = [];
     const ddbCalls = [];
     process.env.BREAKGLASS_ROLE_ARN = 'arn:aws:iam::111122223333:role/FrostlockBreakGlass';
+    process.env.BREAKGLASS_TARGET_TABLE_ARN = 'arn:aws:dynamodb:us-west-2:111122223333:table/frostlock-breakglass-target';
     process.env.LEASES_TABLE = 'FrostlockLeases';
     process.env.AUDIT_TABLE = 'FrostlockAudit';
 

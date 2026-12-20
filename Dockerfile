@@ -1,5 +1,5 @@
 # Full-stack production container for FROSTLOCK (Control Plane + Cedar WASM + Python 3.12 Strands Twin + Proxy + UI + Landing Video)
-FROM node:24-slim AS builder
+FROM public.ecr.aws/docker/library/node:24-slim AS builder
 WORKDIR /app
 
 COPY package.json ./
@@ -21,7 +21,7 @@ COPY docs/assets ./docs/assets
 RUN npm --prefix control-plane run build
 RUN npm --prefix web run build
 
-FROM node:24-slim
+FROM public.ecr.aws/docker/library/node:24-slim
 WORKDIR /app
 
 # Install Python 3 for the real Strands dependency & CloudTrail blast-radius twin

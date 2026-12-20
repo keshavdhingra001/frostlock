@@ -1,11 +1,14 @@
 import crypto from 'node:crypto';
 import { DynamoDBClient, PutItemCommand } from '@aws-sdk/client-dynamodb';
 import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
+import { STS_MIN_DURATION_SECONDS, awsScopeForLease, buildLeaseSessionPolicy } from './breakglass-policy.mjs';
 
 /**
  * Production Ephemeral Break-Glass Lease & Tag-Scoped STS Session Minter Lambda.
  * 1. Calls real AWS STS `AssumeRoleCommand` with mandatory `frostlock:breakglass=true` session tag
- *    and an inline least-privilege scope-down policy bound strictly to `targetServiceId`.
+ *    and an inline session policy that (a) allows ONLY the leased action on the leased resource and
+ *    (b) denies everything once aws:CurrentTime passes the lease expiry — so the STS credentials die at
+ *    the exact second the lease ends, even though STS sessions last a minimum of 900 seconds.
  * 2. Persists the lease atomically in DynamoDB with `ConditionExpression: attribute_not_exists(leaseId)`.
  * 3. Appends a SHA-256 audit entry into `AUDIT_TABLE`.
  */
@@ -27,29 +30,21 @@ export function createHandler(deps = {}) {
     const leaseId = event?.leaseId || `lease-${crypto.randomBytes(6).toString('hex')}`;
     const ttlSeconds = Math.min(Math.max(Number(event?.ttlSeconds ?? 60), 15), 900);
     const issuedAtMs = Date.now();
-    const expiresAtMs = issuedAtMs + ttlSeconds * 1000;
+    // Align expiry to a whole second: IAM date conditions are second-precision.
+    const expiresAtMs = Math.ceil((issuedAtMs + ttlSeconds * 1000) / 1000) * 1000;
     const issuedAtIso = new Date(issuedAtMs).toISOString();
     const expiresAtIso = new Date(expiresAtMs).toISOString();
     const archiveTtl = Math.floor(expiresAtMs / 1000) + 86400 * 30;
     const sessionName = `frostlock-${leaseId}`.slice(0, 64);
 
-    const inlinePolicy = JSON.stringify({
-      Version: '2012-10-17',
-      Statement: [
-        {
-          Sid: 'FrostlockEphemeralScope',
-          Effect: 'Allow',
-          Action:
-            action === 'ReadDiagnostics'
-              ? ['cloudwatch:GetMetricData', 'logs:FilterLogEvents']
-              : ['ssm:SendCommand', 'appconfig:StartDeployment'],
-          Resource: `arn:aws:ssm:*:*:document/Frostlock-${targetServiceId}*`,
-          Condition: {
-            StringEquals: { 'aws:RequestTag/frostlock:breakglass': 'true' },
-          },
-        },
-      ],
+    // Scope comes ONLY from deploy-time configuration, never from the request payload.
+    const scope = awsScopeForLease({
+      action,
+      targetTableArn: process.env.BREAKGLASS_TARGET_TABLE_ARN,
+      logGroupArnPrefix: process.env.BREAKGLASS_LOG_GROUP_ARN_PREFIX,
     });
+    const sessionPolicy = buildLeaseSessionPolicy({ ...scope, expiresAtMs, leaseId });
+    const inlinePolicy = JSON.stringify(sessionPolicy);
 
     const stsSessionTags = [
       { Key: 'frostlock:breakglass', Value: 'true' },
@@ -63,7 +58,7 @@ export function createHandler(deps = {}) {
       new AssumeRoleCommand({
         RoleArn: roleArn,
         RoleSessionName: sessionName,
-        DurationSeconds: Math.max(900, ttlSeconds), // AWS STS minimum is 900s; proxy enforces exact expiresAtMs
+        DurationSeconds: Math.max(STS_MIN_DURATION_SECONDS, ttlSeconds), // STS minimum is 900s; the session-policy Deny enforces exact expiry
         Policy: inlinePolicy,
         Tags: stsSessionTags,
       }),
@@ -126,6 +121,9 @@ export function createHandler(deps = {}) {
       stsCredentialsIssued: Boolean(stsRes.Credentials?.AccessKeyId),
       stsExpiration: stsRes.Credentials?.Expiration?.toISOString?.() ?? expiresAtIso,
       stsSessionTags,
+      sessionPolicy,
+      leasedAwsActions: scope.actions,
+      leasedAwsResources: scope.resources,
     };
   };
 }

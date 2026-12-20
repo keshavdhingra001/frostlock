@@ -9,6 +9,10 @@
     "test": "tsc -p tsconfig.json && node --test dist/test/*.test.js"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1194.0",
+    "@aws-sdk/client-polly": "^3.1194.0",
+    "@aws-sdk/client-transcribe-streaming": "^3.1194.0",
+    "@aws-sdk/client-verifiedpermissions": "^3.1194.0",
     "@cedar-policy/cedar-wasm": "^4.4.0",
     "ws": "^8.18.0",
     "zod": "^3.24.1"

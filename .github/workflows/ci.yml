@@ -36,8 +36,8 @@ jobs:
       - name: Run control-plane tests (Cedar WASM + 600 fuzz trials, crypto ledger, exact-ms severance, persistence, saga, E2E)
         run: npm --prefix control-plane test
 
-      - name: Run MCP Guardrail Server & CI/CD Freeze Gate CLI tests
-        run: node --test mcp-server/test/mcp-and-cli.test.mjs
+      - name: Run MCP Guardrail Server & Coding-Agent Freeze & CLI tests
+        run: node --test mcp-server/test/mcp-and-cli.test.mjs mcp-server/test/agent-freeze.test.mjs
 
       - name: Verify live CI/CD holiday freeze gate blocks unauthorized checkout deploy
         run: |

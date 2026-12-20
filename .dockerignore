@@ -10,3 +10,9 @@ proxy
 *.log
 .venv
 __pycache__
+**/cdk.out
+**/lambda-bundle
+**/.env
+**/.env.*
+*.pem
+infra/cdk-outputs.json
