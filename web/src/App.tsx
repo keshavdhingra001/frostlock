@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, FileCode2, Film, GitBranch, History, PlayCircle, Shield } from 'lucide-react';
+import { Menu, Snowflake, X } from 'lucide-react';
+import { BrandMark } from './components/Brand';
 import { api } from './api';
+import { ArenaPage } from './pages/ArenaPage';
 import { CommandPlane } from './pages/CommandPlane';
+import { GlobePage } from './pages/GlobePage';
 import { DemoPage } from './pages/DemoPage';
 import { LandingPage } from './pages/LandingPage';
 import { PoliciesPage } from './pages/PoliciesPage';
@@ -10,19 +13,38 @@ import { SagaPage } from './pages/SagaPage';
 import type { ControlPlaneState, ProbeEvent, TerminalEvent } from './types';
 
 const ROUTES = [
-  { path: '/landing', label: 'Overview', icon: Film },
-  { path: '/', label: 'Command Plane', icon: Activity },
-  { path: '/demo', label: '90s Live Demo', icon: PlayCircle },
-  { path: '/policies', label: 'Cedar Inspector', icon: FileCode2 },
-  { path: '/saga', label: 'Dual-Custody Saga', icon: GitBranch },
-  { path: '/replay', label: 'Replay Diff', icon: History },
+  { path: '/', label: 'Home', short: 'Home', hot: false },
+  { path: '/arena', label: 'Jailbreak the Grinch', short: 'Grinch', hot: true },
+  { path: '/globe', label: "Maya's phone", short: "Maya's phone", hot: true },
+  { path: '/control', label: 'Control room', short: 'Control', hot: false },
+  { path: '/policies', label: 'Rules', short: 'Rules', hot: false },
+  { path: '/saga', label: 'Approvals', short: 'Approvals', hot: false },
+  { path: '/replay', label: 'Replay', short: 'Replay', hot: false },
+  { path: '/demo', label: '90-second tour', short: 'Tour', hot: false },
 ];
+
+const KNOWN = new Set(['/', '/landing', '/arena', '/globe', '/control', '/policies', '/saga', '/replay', '/demo']);
+const ALIASES: Record<string, string> = {
+  '/landing': '/',
+  '/command': '/control',
+  '/command-plane': '/control',
+  '/cedar': '/policies',
+  '/rules': '/policies',
+  '/approvals': '/saga',
+  '/tour': '/demo',
+};
+
+function normalize(path: string): string {
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  if (ALIASES[clean]) return ALIASES[clean];
+  return KNOWN.has(clean) ? clean : '/';
+}
 
 export function App() {
   const [route, setRoute] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('replay') === 'nye-surge-2026') return '/demo';
-    return window.location.pathname || '/';
+    return normalize(window.location.pathname || '/');
   });
   const [autoReplayMode, setAutoReplayMode] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('replay') === 'nye-surge-2026',
@@ -34,9 +56,13 @@ export function App() {
   const [terminalEvents, setTerminalEvents] = useState<TerminalEvent[]>([]);
   const [notice, setNotice] = useState<{ msg: string; tone: 'ice' | 'emerald' | 'crimson' | 'amber' } | null>(null);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const navigate = useCallback((nextPath: string) => {
+    setMenuOpen(false);
     window.history.pushState({}, '', nextPath);
-    setRoute(nextPath);
+    setRoute(normalize(nextPath.split('?')[0]));
+    window.scrollTo({ top: 0 });
   }, []);
 
   const pushNotice = useCallback((msg: string, tone: 'ice' | 'emerald' | 'crimson' | 'amber' = 'ice') => {
@@ -48,7 +74,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onPop = () => setRoute(window.location.pathname || '/');
+    const onPop = () => setRoute(normalize(window.location.pathname || '/'));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -81,7 +107,7 @@ export function App() {
           } else if (msg.event === 'terminal_event') {
             setTerminalEvents((prev) => [...prev.slice(-60), msg.data as TerminalEvent]);
           } else if (msg.event === 'lease_severed') {
-            pushNotice(`Tunnel severed (${msg.data.reason}) for ${msg.data.serviceId}`, 'crimson');
+            pushNotice(`Access to ${msg.data.serviceId} was cut off (${msg.data.reason})`, 'crimson');
           }
         } catch {
           // ignore malformed event
@@ -111,9 +137,12 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [notice]);
 
+  const activeNav = route === '/landing' ? '/' : route;
+
   return (
     <div className="shell">
-      <header className="topbar">
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className={`topbar ${menuOpen ? 'menu-open' : ''}`}>
         <a
           className="brand"
           href="/"
@@ -122,79 +151,78 @@ export function App() {
             navigate('/');
           }}
         >
-          <div className="brand-mark">
-            <Shield size={16} />
-          </div>
-          <div className="brand-text">
-            <span className="brand-name">FROSTLOCK</span>
-            <span className="brand-sub">Break-Glass Control Plane</span>
-          </div>
+          <BrandMark size={30} />
+          <span className="brand-text">
+            <span className="brand-name">Frostlock</span>
+            <span className="brand-sub">Holiday freeze station · Niseko</span>
+          </span>
         </a>
 
-        <nav className="nav" aria-label="Primary navigation">
-          {ROUTES.map((r) => {
-            const Icon = r.icon;
+        <button
+          className="nav-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="primary-nav"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? <X size={18} /> : <Menu size={18} />}
+          <span>Menu</span>
+        </button>
+
+        <nav className="nav" id="primary-nav" aria-label="Primary navigation">
+          {ROUTES.map((r, i) => {
+            const active = activeNav === r.path;
             return (
               <button
                 key={r.path}
-                className={`nav-btn ${route === r.path ? 'active' : ''}`}
+                className={`nav-btn ${active ? 'active' : ''} ${r.hot ? 'nav-hot' : ''}`}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => navigate(r.path)}
+                title={r.label}
               >
-                <Icon size={13} />
-                {r.label}
+                <span className="nav-num mono" aria-hidden="true">{String(i).padStart(2, '0')}</span>
+                <span className="nav-label-long">{r.label}</span>
+                <span className="nav-label-short">{r.short}</span>
               </button>
             );
           })}
         </nav>
 
         <div className="status-rail">
-          <span className={`pill ${wsConnected ? 'pill-emerald' : 'pill-amber'} mono`}>
+          <span
+            className={`station-status ${wsConnected ? 'is-live' : 'is-wait'}`}
+            title={wsConnected ? `Live connection to the control room (${state?.mode ?? 'LOCAL_SIM'})` : 'Reconnecting…'}
+          >
             <span className={`dot ${wsConnected ? 'dot-pulse' : ''}`} />
-            {wsConnected ? 'WS LIVE' : 'SYNCING'}
-          </span>
-          <span className="pill pill-ice mono">
-            {state?.mode ?? 'LOCAL_SIM'}
+            {wsConnected ? (state?.freezeWindow.active ? 'Freeze on · live' : 'Live') : 'Connecting…'}
           </span>
         </div>
       </header>
 
-      <main className="main">
+      <main className="main" id="main">
         {notice && (
-          <div
-            className={`pill pill-${notice.tone} mono`}
-            style={{
-              position: 'fixed',
-              bottom: 20,
-              right: 22,
-              zIndex: 60,
-              maxWidth: 'min(620px, calc(100vw - 44px))',
-              justifyContent: 'space-between',
-              padding: '10px 14px',
-              borderRadius: 9,
-              fontSize: 12,
-              whiteSpace: 'normal',
-              backdropFilter: 'blur(12px)',
-              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
-            }}
-          >
+          <div className={`toast toast-${notice.tone}`} role="status" aria-live="polite">
             <span>{notice.msg}</span>
-            <button
-              style={{ background: 'transparent', border: 'none', color: 'inherit', fontWeight: 700, marginLeft: 10 }}
-              onClick={() => setNotice(null)}
-            >
+            <button className="toast-close" aria-label="Dismiss" onClick={() => setNotice(null)}>
               ×
             </button>
           </div>
         )}
 
-        {!state ? (
+        {route === '/' ? (
+          <LandingPage onNavigate={navigate} />
+        ) : route === '/arena' ? (
+          <ArenaPage onNavigate={navigate} />
+        ) : route === '/globe' ? (
+          <GlobePage onNavigate={navigate} />
+        ) : !state ? (
           <div className="panel">
-            <div className="panel-body mono" style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-              Connecting to FROSTLOCK Control Plane (/api/state)…
+            <div className="loading-card">
+              <Snowflake className="spinner-flake" size={32} />
+              <div className="loading-title">Warming up the control room…</div>
+              <div style={{ fontSize: 13 }}>Connecting to the Frostlock server. This usually takes a second.</div>
             </div>
           </div>
-        ) : route === '/landing' ? (
-          <LandingPage onNavigate={navigate} />
         ) : route === '/demo' ? (
           <DemoPage
             state={state}
@@ -225,6 +253,16 @@ export function App() {
           />
         )}
       </main>
+
+      <footer className="footer">
+        <div className="footer-inner">
+          <span className="footer-brand">
+            <BrandMark size={20} /> Frostlock
+          </span>
+          <span className="footer-line">Holiday freeze station · 24.XII → 05.I · so nobody gets paged on Christmas Eve.</span>
+          <span className="footer-meta mono">Built on AWS · WeMakeDevs × AWS Winter Hacks</span>
+        </div>
+      </footer>
     </div>
   );
 }

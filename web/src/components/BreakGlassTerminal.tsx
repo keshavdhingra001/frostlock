@@ -43,18 +43,18 @@ export function BreakGlassTerminal({ lease, events, onCommandExecuted }: Props) 
   }
 
   return (
-    <section className="panel" style={{ borderColor: isActive ? 'rgba(16,185,129,0.4)' : 'var(--border-hairline)' }}>
+    <section className="panel" style={{ borderColor: isActive ? 'rgba(242, 184, 75,0.4)' : 'var(--border-hairline)' }}>
       <div className="panel-header">
         <div className="panel-title">
-          <Terminal size={14} color={isActive ? '#10b981' : '#64748b'} />
-          Interactive L4 Break-Glass Terminal
+          <Terminal size={14} color={isActive ? '#f2b84b' : '#8d8878'} />
+          Emergency terminal (only works while a pass is open)
         </div>
         {lease ? (
           <span className={`pill ${isActive ? 'pill-emerald' : 'pill-crimson'} mono`}>
             {isActive && lease.tcpTunnelPort ? `127.0.0.1:${lease.tcpTunnelPort} · OPEN` : `${lease.status} · RST`}
           </span>
         ) : (
-          <span className="pill pill-muted mono"><Lock size={10} /> NO LEASE</span>
+          <span className="pill pill-muted mono"><Lock size={10} /> LOCKED</span>
         )}
       </div>
 
@@ -62,7 +62,7 @@ export function BreakGlassTerminal({ lease, events, onCommandExecuted }: Props) 
         {!lease ? (
           <div className="terminal-log" style={{ minHeight: 110 }}>
             <span style={{ color: 'var(--text-muted)' }}>
-              # Default-deny isolation active. Mint a Tier 0 or Tier 1 break-glass lease to open a live L4 TCP shell.
+              Locked. Open an emergency pass to use this terminal — it closes itself when the pass runs out.
             </span>
           </div>
         ) : (
@@ -81,7 +81,7 @@ export function BreakGlassTerminal({ lease, events, onCommandExecuted }: Props) 
             </div>
 
             <div className="terminal-log" style={{ minHeight: 120, maxHeight: 190 }}>
-              <div style={{ color: '#38bdf8' }}>
+              <div style={{ color: '#a9cbdb' }}>
                 # L4 TCP tunnel bound: 127.0.0.1:{lease.tcpTunnelPort ?? 'closed'} · lease={lease.leaseId} · tier={lease.tier} · action={lease.action}
               </div>
               {localLines.map((l, i) => (
@@ -90,12 +90,12 @@ export function BreakGlassTerminal({ lease, events, onCommandExecuted }: Props) 
                   style={{
                     color:
                       l.tone === 'ok'
-                        ? '#6ee7b7'
+                        ? '#f2c66e'
                         : l.tone === 'warn'
-                          ? '#fcd34d'
+                          ? '#f2b84b'
                           : l.tone === 'err'
-                            ? '#fca5a5'
-                            : '#cbd5e1',
+                            ? '#ff8a6e'
+                            : '#bdb6a6',
                   }}
                 >
                   {l.text}
@@ -104,7 +104,7 @@ export function BreakGlassTerminal({ lease, events, onCommandExecuted }: Props) 
               {relevantEvents
                 .filter((e) => e.line.includes('TCP RST'))
                 .map((e, i) => (
-                  <div key={`rst-${i}`} style={{ color: '#fca5a5', fontWeight: 700 }}>
+                  <div key={`rst-${i}`} style={{ color: '#ff8a6e', fontWeight: 700 }}>
                     {e.line}
                   </div>
                 ))}

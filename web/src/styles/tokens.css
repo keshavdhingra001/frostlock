@@ -1,33 +1,69 @@
+/*
+ * FROSTLOCK — "Night shift at the alpine rescue station"
+ * Midnight ink + snow-paper. One hot signal (rescue orange) for danger,
+ * one warm lantern gold for safe / approved. Hairlines, not glass.
+ */
 :root {
-  --bg-canvas: #080a0d;
-  --bg-panel: #0d1117;
-  --bg-elevated: #121821;
-  --bg-hover: #17202c;
-  --bg-code: #0a0e13;
+  /* Ink & paper */
+  --ink-0: #070c16;
+  --ink-1: #0b1322;
+  --ink-2: #101a2c;
+  --ink-3: #162238;
+  --ink-4: #1d2b45;
+  --paper: #f1eadb;
+  --paper-2: #e4dac5;
+  --paper-ink: #1a1712;
+  --spruce: #12302b;
+  --dusk: #24345a;
 
-  --border-hairline: rgba(148, 163, 184, 0.13);
-  --border-strong: rgba(148, 163, 184, 0.24);
-  --border-ice: rgba(56, 189, 248, 0.38);
+  --bg-canvas: #0b1322;
+  --bg-panel: #0f192b;
+  --bg-elevated: #152137;
+  --bg-hover: #1c2a44;
+  --bg-code: #08101d;
+  --bg-solid: #0f192b;
 
-  --text-primary: #e6edf3;
-  --text-secondary: #9aa7b8;
-  --text-muted: #64748b;
+  --border-hairline: rgba(241, 234, 219, 0.11);
+  --border-strong: rgba(241, 234, 219, 0.22);
+  --border-ice: rgba(241, 234, 219, 0.36);
 
-  --ice: #38bdf8;
-  --ice-dim: rgba(56, 189, 248, 0.11);
-  --emerald: #10b981;
-  --emerald-dim: rgba(16, 185, 129, 0.12);
-  --amber: #f59e0b;
-  --amber-dim: rgba(245, 158, 11, 0.12);
-  --crimson: #ef4444;
-  --crimson-dim: rgba(239, 68, 68, 0.13);
+  --text-primary: #f1eadb;
+  --text-secondary: #bdb6a6;
+  --text-muted: #8d8878;
 
-  --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+  /* Signals */
+  --ice: #a9cbdb;              /* glacier: neutral info */
+  --ice-dim: rgba(169, 203, 219, 0.1);
+  --emerald: #f2b84b;          /* lantern: allowed / approved / safe */
+  --emerald-dim: rgba(242, 184, 75, 0.12);
+  --amber: #dcc79a;            /* wheat: caution / simulated */
+  --amber-dim: rgba(220, 199, 154, 0.1);
+  --crimson: #ff5a36;          /* rescue orange: danger / denied */
+  --crimson-dim: rgba(255, 90, 54, 0.12);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --gold: #f2b84b;
+  --gold-dim: rgba(242, 184, 75, 0.12);
+  --aurora-teal: #a9cbdb;
+  --aurora-violet: #c9b79c;
+  --candle: #ff9f4a;
+  --rescue: #ff5a36;
+  --rescue-deep: #c8361a;
+  --lantern: #f2b84b;
+
+  --font-sans: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Archivo', 'Helvetica Neue', 'Arial Narrow', sans-serif;
+  --font-serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, ui-monospace, monospace;
+  --stretch-display: 68%;
+
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+
+  --shadow-soft: 0 1px 0 rgba(0, 0, 0, 0.4);
+  --blur-glass: none;
+
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .88  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 *, *::before, *::after {
@@ -45,16 +81,38 @@ html, body, #root {
 }
 
 body {
-  background-image:
-    radial-gradient(circle at 18% -10%, rgba(56, 189, 248, 0.08), transparent 42%),
-    radial-gradient(circle at 86% 4%, rgba(16, 185, 129, 0.05), transparent 36%),
-    radial-gradient(rgba(148, 163, 184, 0.065) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
+  background-color: var(--bg-canvas);
+  line-height: 1.5;
+  font-size: 15px;
+}
+
+/* paper grain over everything, very quiet */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 200;
+  background-image: var(--grain);
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+}
+
+::selection {
+  background: var(--lantern);
+  color: var(--paper-ink);
 }
 
 .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
 }
 
 button, input, select, textarea {
@@ -64,4 +122,21 @@ button, input, select, textarea {
 
 button {
   cursor: pointer;
+}
+
+a {
+  color: var(--lantern);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

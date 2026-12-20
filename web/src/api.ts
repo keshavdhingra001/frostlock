@@ -26,6 +26,7 @@ export const api = {
     action: string;
     resource: string;
     context: Record<string, unknown>;
+    source?: 'lab' | 'incident';
   }) =>
     jsonReq<CedarEvaluationResult>('/api/cedar/evaluate', {
       method: 'POST',
@@ -56,7 +57,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   submitWitness: (executionId: string, witnessId: string, consentPhrase: string) =>
-    jsonReq<{ execution: any; lease?: any; error?: string }>(
+    jsonReq<{ execution: any; lease?: any; error?: string; ok?: boolean; reason?: string | null }>(
       `/api/saga/${encodeURIComponent(executionId)}/witness`,
       {
         method: 'POST',

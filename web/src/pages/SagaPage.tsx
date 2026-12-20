@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageIntro } from '../components/PageIntro';
 import { GitBranch, Mic, UserCheck } from 'lucide-react';
 import { api } from '../api';
 import { SagaDiagram } from '../components/SagaDiagram';
@@ -72,17 +73,20 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
       dndMode: 'SEV1_ONLY',
       sourceType: 'voice_transcript',
     });
-    pushNotice(`Parsed & stored vacation handoff for ${handoffOwner}`, 'ice');
+    pushNotice(`Saved ${handoffOwner}'s handoff note`, 'ice');
     onRefresh();
   }
 
   return (
     <div className="stack">
+      <PageIntro eyebrow="Approvals" title="Two-person approval">
+        Nobody can approve their own emergency fix. A colleague who is on duty must say yes — and the rules are checked again right before it runs.
+      </PageIntro>
       <section className="panel">
         <div className="panel-header">
           <div className="panel-title">
-            <GitBranch size={14} color="#38bdf8" />
-            Step Functions Dual-Custody Saga (saga/breakglass-saga.asl.json)
+            <GitBranch size={14} color="#a9cbdb" />
+            How an emergency request gets approved
           </div>
           {activeSaga && (
             <span className="pill pill-ice mono">{activeSaga.executionId} · {activeSaga.status}</span>
@@ -96,12 +100,12 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
       <div className="grid-2">
         <section className="panel">
           <div className="panel-header">
-            <div className="panel-title">Initiate Break-Glass Request</div>
+            <div className="panel-title">Ask for an emergency pass</div>
           </div>
           <div className="panel-body stack">
             <div className="grid-2" style={{ gap: 10 }}>
               <div className="field">
-                <label>Requester</label>
+                <label>Who is asking</label>
                 <select className="select" value={requesterId} onChange={(e) => setRequesterId(e.target.value)}>
                   {state.actors.map((a) => (
                     <option key={a.id} value={a.id}>{a.displayName} ({a.kind})</option>
@@ -109,7 +113,7 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
                 </select>
               </div>
               <div className="field">
-                <label>Target Service</label>
+                <label>Which service</label>
                 <select className="select" value={targetServiceId} onChange={(e) => setTargetServiceId(e.target.value)}>
                   {state.services.map((s) => (
                     <option key={s.id} value={s.id}>{s.id} ({s.blastRadius})</option>
@@ -128,7 +132,7 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
                 </select>
               </div>
               <div className="field">
-                <label>Ticket Severity / TTL (sec)</label>
+                <label>How urgent / pass length (seconds)</label>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <select className="select" value={severity} onChange={(e) => setSeverity(e.target.value as 'SEV-1' | 'SEV-2' | 'SEV-3')}>
                     <option value="SEV-1">SEV-1</option>
@@ -142,11 +146,11 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
 
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--text-secondary)' }}>
               <input type="checkbox" checked={dryRunVerified} onChange={(e) => setDryRunVerified(e.target.checked)} />
-              Dry-run verification proof digest attached
+              I tested this as a dry run first
             </label>
 
             <button className="btn btn-ice" onClick={() => void submitRequest()}>
-              Submit to Cedar &amp; Step Functions Saga
+              Send for approval
             </button>
           </div>
         </section>
@@ -154,18 +158,18 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
         <section className="panel">
           <div className="panel-header">
             <div className="panel-title">
-              <UserCheck size={14} color="#f59e0b" />
-              Pending waitForTaskToken Witness Queue ({pendingSagas.length})
+              <UserCheck size={14} color="#dcc79a" />
+              Waiting for a colleague to approve ({pendingSagas.length})
             </div>
           </div>
           <div className="panel-body stack">
             {pendingSagas.length === 0 ? (
               <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                No paused dual-custody tasks. Submit a Tier 1 or Tier 2 request to trigger <span className="mono">waitForTaskToken</span>.
+                Nothing waiting. Send a request that changes something, and it will wait here for a colleague.
               </div>
             ) : (
               pendingSagas.map((exec) => (
-                <div key={exec.executionId} className="lease-card" style={{ borderColor: 'rgba(245,158,11,0.45)' }}>
+                <div key={exec.executionId} className="lease-card" style={{ borderColor: 'rgba(220, 199, 154,0.45)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span className="mono" style={{ fontWeight: 700, fontSize: 12 }}>
                       {exec.action} → {exec.targetServiceId}
@@ -201,19 +205,19 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
                       className="btn btn-sm btn-emerald"
                       onClick={() => void signWitness(exec.executionId, witnessId, consentPhrase)}
                     >
-                      Sign Witness Attestation
+                      Approve
                     </button>
                     <button
                       className="btn btn-sm"
                       onClick={() => setConsentPhrase(exec.expectedConsentPhrase)}
                     >
-                      Autofill Exact Phrase
+                      Fill in the phrase
                     </button>
                     <button
                       className="btn btn-sm btn-crimson"
                       onClick={() => void signWitness(exec.executionId, exec.requesterId, exec.expectedConsentPhrase)}
                     >
-                      Test Self-Approval Block
+                      Try approving my own request
                     </button>
                   </div>
                 </div>
@@ -226,40 +230,40 @@ export function SagaPage({ state, onRefresh, pushNotice }: Props) {
       <section className="panel">
         <div className="panel-header">
           <div className="panel-title">
-            <Mic size={14} color="#38bdf8" />
-            Owner Vacation Handoff Capture (Python Twin Parser)
+            <Mic size={14} color="#a9cbdb" />
+            Owner's handoff note before leaving
           </div>
         </div>
         <div className="panel-body stack">
           <div className="grid-2" style={{ gap: 12 }}>
             <div className="stack" style={{ gap: 10 }}>
               <div className="field">
-                <label>Vacationing Owner</label>
+                <label>Who is going on holiday</label>
                 <select className="select" value={handoffOwner} onChange={(e) => setHandoffOwner(e.target.value)}>
                   <option value="maya">Maya Lin (checkout-ledger / cart-redis)</option>
                   <option value="tomas">Tomas Rivera (promo-engine)</option>
                 </select>
               </div>
               <div className="field">
-                <label>Spoken Transcript / Handoff Note</label>
+                <label>What they said before leaving</label>
                 <textarea className="textarea" rows={4} value={handoffText} onChange={(e) => setHandoffText(e.target.value)} />
               </div>
               <button className="btn btn-ice" onClick={() => void recordHandoff()}>
-                Parse &amp; Bind to Blast-Radius Twin
+                Save handoff note
               </button>
             </div>
             <div className="stack" style={{ gap: 8 }}>
               {state.handoffs.map((h) => (
-                <div key={h.id} style={{ background: 'var(--bg-code)', border: '1px solid var(--border-hairline)', borderRadius: 8, padding: 11 }}>
+                <div key={h.id} style={{ background: 'var(--bg-code)', border: '1px solid var(--border-hairline)', borderRadius: 4, padding: 11 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                     <span className="mono" style={{ fontWeight: 700, fontSize: 11.5 }}>{h.ownerId}</span>
                     <span className="pill pill-amber mono">{h.dndMode}</span>
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{h.rawNote}</div>
-                  <div className="mono" style={{ fontSize: 10, color: '#fca5a5', marginTop: 6 }}>
+                  <div className="mono" style={{ fontSize: 10, color: '#ff8a6e', marginTop: 6 }}>
                     DO NOT TOUCH: {h.doNotTouch.join(' | ') || 'none parsed'}
                   </div>
-                  <div className="mono" style={{ fontSize: 10, color: '#6ee7b7', marginTop: 2 }}>
+                  <div className="mono" style={{ fontSize: 10, color: '#f2c66e', marginTop: 2 }}>
                     SAFE: {h.safeActions.join(' | ') || 'none parsed'}
                   </div>
                 </div>

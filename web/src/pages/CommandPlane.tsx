@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageIntro } from '../components/PageIntro';
 import { Activity, Layers, Lock, ShieldCheck, ShieldX, Sparkles, Terminal, Unlock, Upload, Users } from 'lucide-react';
 import { api } from '../api';
 import { BreakGlassTerminal } from '../components/BreakGlassTerminal';
@@ -6,6 +7,7 @@ import { CountdownCard } from '../components/CountdownCard';
 import { LatencyCliffChart } from '../components/LatencyCliffChart';
 import { SocketOscilloscope } from '../components/SocketOscilloscope';
 import { TopologyGraph } from '../components/TopologyGraph';
+import { actionNoun, humanizeText, serviceName } from '../humanize';
 import type { ControlPlaneState, ProbeEvent, TerminalEvent } from '../types';
 
 interface Props {
@@ -51,6 +53,7 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
   const highlightedEdges = Array.isArray(blastResult?.citedEdges)
     ? (blastResult.citedEdges as Array<{ id: string }>).map((e) => e.id)
     : [];
+  const activePreset = (state.presets ?? []).find((p) => p.id === state.activePresetId);
   const primaryLease = state.leases.find((l) => l.status === 'ACTIVE') ?? state.leases[0];
 
   async function runBlast(action: string) {
@@ -58,7 +61,7 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
     try {
       const res = await api.blastRadius(selected.id, action);
       setBlastResult(res);
-      pushNotice(`Twin proof: ${action} on ${selected.id} -> ${res.verdict}`, res.safeForFrozenSlas ? 'emerald' : 'crimson');
+      pushNotice(`${actionNoun(action)} on ${selected.displayName}: ${res.safeForFrozenSlas ? 'safe' : 'not safe'}`, res.safeForFrozenSlas ? 'emerald' : 'crimson');
       onRefresh();
     } catch (err) {
       pushNotice(err instanceof Error ? err.message : String(err), 'crimson');
@@ -80,7 +83,7 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
       });
       if (res.lease) {
         await api.startStreamProbe(res.lease.leaseId);
-        pushNotice(`Opened Tier 0 read lease ${res.lease.leaseId} (45s TTL) + L4 TCP terminal`, 'emerald');
+        pushNotice(`Look-only pass for ${selected.displayName} open for 45 seconds`, 'emerald');
       }
       onRefresh();
     } catch (err) {
@@ -94,7 +97,7 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
     try {
       const out = await api.executeThroughLease(leaseId, method, path);
       pushNotice(
-        `Proxy ${method} ${path} -> HTTP ${out.status} (${out.response.code ?? out.response.action ?? 'OK'})`,
+        out.ok ? `${method} ${path} went through (HTTP ${out.status})` : `${method} ${path} refused (HTTP ${out.status})`,
         out.ok ? 'emerald' : 'crimson',
       );
       onRefresh();
@@ -117,19 +120,22 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
 
   return (
     <div className="stack">
+      <PageIntro eyebrow="Control room" title="Christmas Eve, live">
+        The shop, its services and who is on holiday — right now. Click any service to see who owns it and what is safe to try.
+      </PageIntro>
       {/* Compact Telemetry Strip */}
       <div className="kpi-strip">
         <div className="kpi-card">
-          <span className="kpi-label">Freeze Window</span>
+          <span className="kpi-label">Holiday freeze</span>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
             <span className="kpi-value" style={{ color: state.freezeWindow.active ? 'var(--ice)' : 'var(--emerald)' }}>
-              {state.freezeWindow.active ? 'LOCKED' : 'OPEN'}
+              {state.freezeWindow.active ? 'On' : 'Off'}
             </span>
             <button
               className="btn btn-sm"
               onClick={async () => {
                 await api.toggleFreeze(!state.freezeWindow.active);
-                pushNotice(`Freeze window ${!state.freezeWindow.active ? 'LOCKED' : 'LIFTED'}`, 'ice');
+                pushNotice(`Holiday freeze ${!state.freezeWindow.active ? 'switched on' : 'lifted'}`, 'ice');
                 onRefresh();
               }}
             >
@@ -139,30 +145,30 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
           <span className="kpi-sub mono">{state.freezeWindow.id}</span>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">Active Break-Glass Leases</span>
+          <span className="kpi-label">Emergency passes open</span>
           <span className="kpi-value mono" style={{ color: state.metrics.activeLeases > 0 ? 'var(--emerald)' : 'var(--text-primary)' }}>
             {state.metrics.activeLeases}
           </span>
-          <span className="kpi-sub mono">{state.metrics.totalLeases} minted total</span>
+          <span className="kpi-sub mono">{state.metrics.totalLeases} issued so far</span>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">Hard-Blocked Violations</span>
+          <span className="kpi-label">Risky actions refused</span>
           <span className="kpi-value mono" style={{ color: 'var(--crimson)' }}>
             {state.metrics.blockedViolations}
           </span>
-          <span className="kpi-sub">Cedar + L4/HTTP proxy</span>
+          <span className="kpi-sub">by the rules and the gatekeeper</span>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">Holiday DND Protected</span>
+          <span className="kpi-label">People left in peace</span>
           <span className="kpi-value mono" style={{ color: 'var(--amber)' }}>
             {state.metrics.dndProtectedOwners}
           </span>
-          <span className="kpi-sub">Owners on PTO (Tier 2 gate)</span>
+          <span className="kpi-sub">owners on holiday, not paged</span>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">Audit Ledger Chain</span>
+          <span className="kpi-label">Activity log</span>
           <span className="kpi-value" style={{ color: state.ledgerIntegrity.valid ? 'var(--emerald)' : 'var(--crimson)', fontSize: 16 }}>
-            {state.ledgerIntegrity.valid ? 'VERIFIED' : 'BROKEN'}
+            {state.ledgerIntegrity.valid ? 'Untampered' : 'Tampered!'}
           </span>
           <span className="kpi-sub mono">
             {state.ledgerIntegrity.count} entries · {state.ledgerIntegrity.headHash.slice(0, 10)}…
@@ -174,7 +180,7 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
       <div className="panel" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <Layers size={12} color="#38bdf8" /> TOPOLOGY PRESET:
+            <Layers size={12} color="#a9cbdb" /> Example company:
           </span>
           {(state.presets ?? []).map((p) => (
             <button
@@ -192,10 +198,10 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button className="btn btn-sm" onClick={() => setShowImport((v) => !v)}>
-            <Upload size={11} /> {showImport ? 'Close Importer' : 'Import Custom Graph'}
+            <Upload size={11} /> {showImport ? 'Close' : 'Use your own services'}
           </button>
           <button className="btn btn-sm btn-ice" onClick={() => onNavigate('/demo')}>
-            <Sparkles size={11} /> 90s Auto-Play Demo
+            <Sparkles size={11} /> Play the 90-second tour
           </button>
         </div>
       </div>
@@ -203,9 +209,9 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
       {showImport && (
         <section className="panel" style={{ borderColor: 'var(--border-ice)' }}>
           <div className="panel-header">
-            <div className="panel-title">Import Custom Service Dependency Graph (JSON)</div>
+            <div className="panel-title">Describe your own services (JSON)</div>
             <button className="btn btn-sm btn-ice" onClick={() => void handleImportTopology()}>
-              Apply to Live Twin &amp; Proxy
+              Apply
             </button>
           </div>
           <div className="panel-body">
@@ -220,15 +226,15 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
           <section className="panel">
             <div className="panel-header">
               <div className="panel-title">
-                <Activity size={14} color="#38bdf8" />
-                Live Service &amp; WireGuard Mesh Topology
+                <Activity size={14} color="#a9cbdb" />
+                {activePreset?.industry ? `${activePreset.industry} · services` : 'Services under the freeze'}
               </div>
               <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-                click any node to inspect or toggle freeze
+                click a service to inspect it
               </span>
             </div>
             <div className="panel-body stack" style={{ gap: 12 }}>
-              <TopologyGraph
+              <TopologyGraph actors={state.actors}
                 services={state.services}
                 edges={state.edges}
                 leases={state.leases}
@@ -248,19 +254,19 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
           <section className="panel">
             <div className="panel-header">
               <div className="panel-title">
-                <ShieldCheck size={14} color="#10b981" />
-                Ephemeral Break-Glass Leases &amp; Live Severance
+                <ShieldCheck size={14} color="#f2b84b" />
+                Emergency passes (they expire on their own)
               </div>
-              <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                proxy={state.proxyBaseUrl}
+              <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }} title={state.proxyBaseUrl}>
+                through the gatekeeper
               </span>
             </div>
             <div className="panel-body stack">
               {state.leases.length === 0 ? (
                 <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <span>No break-glass leases minted yet. Default-deny proxy is blocking 100% of tunnel traffic.</span>
+                  <span>No emergency passes yet — so nobody can touch production right now.</span>
                   <button className="btn btn-sm btn-ice" onClick={quickTier0} disabled={loading}>
-                    Mint Tier 0 Read Lease ({selected.id})
+                    Open a look-only pass for {selected.displayName}
                   </button>
                 </div>
               ) : (
@@ -271,17 +277,17 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
                     nowMs={nowMs}
                     onRevoke={async (id) => {
                       await api.revokeLease(id);
-                      pushNotice(`Kill switch severed ${id}`, 'crimson');
+                      pushNotice(`Pass ${id} cancelled — access cut off`, 'crimson');
                       onRefresh();
                     }}
                     onFastForward={async (id) => {
                       await api.fastForwardLease(id, 4500);
-                      pushNotice(`Clock jumped to T-4.5s for ${id}`, 'amber');
+                      pushNotice(`Skipped ahead: ${id} ends in 4.5 seconds`, 'amber');
                       onRefresh();
                     }}
                     onProbe={async (id) => {
                       await api.startStreamProbe(id);
-                      pushNotice(`Live TCP stream probe connected for ${id}`, 'ice');
+                      pushNotice(`Watching live traffic through ${id}`, 'ice');
                     }}
                     onExecute={executeOnLease}
                   />
@@ -295,22 +301,22 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
         <div className="stack">
           <section className="panel">
             <div className="panel-header">
-              <div className="panel-title mono">
-                {selected.displayName === selected.id ? selected.id : `${selected.displayName} (${selected.id})`}
+              <div className="panel-title" title={selected.id}>
+                {selected.displayName}
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <button
                   className="btn btn-sm"
                   onClick={async () => {
                     await api.toggleService(selected.id, { frozen: !selected.frozen });
-                    pushNotice(`${selected.id} freeze=${!selected.frozen}`, 'ice');
+                    pushNotice(`${selected.id} is now ${!selected.frozen ? 'frozen' : 'unfrozen'}`, 'ice');
                     onRefresh();
                   }}
                 >
                   {selected.frozen ? 'Unfreeze' : 'Freeze'}
                 </button>
                 <span className={`pill ${selected.blastRadius === 'CRITICAL' ? 'pill-crimson' : selected.blastRadius === 'LOW' ? 'pill-emerald' : 'pill-ice'}`}>
-                  BLAST: {selected.blastRadius}
+                  Impact: {selected.blastRadius.toLowerCase()}
                 </span>
               </div>
             </div>
@@ -319,54 +325,46 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
                 {selected.description}
               </p>
               <div className="kv-grid">
-                <span className="kv-k">owner</span>
-                <span>{owner?.displayName ?? selected.ownerId} {owner?.onVacation ? `· PTO (${owner.location})` : '· On-Duty'}</span>
-                <span className="kv-k">meshHost</span>
-                <span className="mono">{selected.meshHostname}</span>
-                <span className="kv-k">telemetry</span>
-                <span className="mono">p99 {selected.latencyP99Ms}ms · err {selected.errorRatePct}% · {selected.rps} rps</span>
-                <span className="kv-k">allowlist</span>
-                <span className="mono">{selected.allowlistedMitigations.join(', ')}</span>
+                <span className="kv-k">Owner</span>
+                <span>{owner?.displayName ?? selected.ownerId} {owner?.onVacation ? `· on holiday (${owner.location})` : '· on duty'}</span>
+                <span className="kv-k">Speed</span>
+                <span>{selected.latencyP99Ms} ms slowest requests · {selected.errorRatePct}% errors · {selected.rps} req/s</span>
+                <span className="kv-k">Allowed fixes</span>
+                <span>{selected.allowlistedMitigations.map((m) => actionNoun(m)).join(' · ')}</span>
+                <span className="kv-k">Address</span>
+                <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{selected.meshHostname}</span>
               </div>
 
               {handoff && (
-                <div style={{ background: 'var(--bg-code)', border: '1px solid var(--border-hairline)', borderRadius: 8, padding: 10 }}>
-                  <div className="mono" style={{ fontSize: 10, color: 'var(--amber)', marginBottom: 4 }}>
-                    VACATION HANDOFF ({handoff.sourceType} · {handoff.dndMode})
-                  </div>
-                  <div style={{ fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.45 }}>{handoff.rawNote}</div>
-                </div>
+                <blockquote className="owner-note">
+                  <span className="rc-k">Owner's note before leaving</span>
+                  <p>{handoff.rawNote}</p>
+                </blockquote>
               )}
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 <button className="btn btn-sm btn-ice" onClick={quickTier0} disabled={loading}>
-                  Tier 0 Read Lease
+                  Look-only pass
                 </button>
                 <button className="btn btn-sm" onClick={() => runBlast('ShedTraffic')} disabled={loading}>
-                  Twin: ShedTraffic
+                  Safe to slow {selected.displayName} down?
                 </button>
                 <button className="btn btn-sm btn-amber" onClick={() => runBlast('FlushCache')} disabled={loading}>
-                  Twin: FlushCache
+                  Safe to flush its cache?
                 </button>
                 <button className="btn btn-sm btn-crimson" onClick={() => runBlast('DeployRelease')} disabled={loading}>
-                  Twin: DeployRelease
+                  Safe to deploy to it?
                 </button>
               </div>
 
               {blastResult && (
-                <div
-                  style={{
-                    borderRadius: 8,
-                    padding: 10,
-                    background: blastResult.safeForFrozenSlas ? 'var(--emerald-dim)' : 'var(--crimson-dim)',
-                    border: `1px solid ${blastResult.safeForFrozenSlas ? 'rgba(16,185,129,0.4)' : 'rgba(239,68,68,0.4)'}`,
-                  }}
-                >
-                  <div className="mono" style={{ fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    {blastResult.safeForFrozenSlas ? <ShieldCheck size={13} /> : <ShieldX size={13} />}
-                    {String(blastResult.verdict)} ({String(blastResult.runtime)})
-                  </div>
-                  <div style={{ fontSize: 11.5, marginTop: 5, lineHeight: 1.45 }}>{String(blastResult.rationale)}</div>
+                <div className={`result-card ${blastResult.safeForFrozenSlas ? 'safe' : 'refused'}`}>
+                  <span className="rc-k" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {blastResult.safeForFrozenSlas ? <ShieldCheck size={12} /> : <ShieldX size={12} />}
+                    {blastResult.safeForFrozenSlas ? 'Safe — frozen systems unaffected' : 'Not safe — would hit a frozen system'}
+                  </span>
+                  <p className="rc-line" style={{ fontSize: 15 }}>{String(blastResult.rationale)}</p>
+                  <span className="rc-detail">{String(blastResult.verdict)} · {String(blastResult.runtime)}</span>
                 </div>
               )}
             </div>
@@ -376,32 +374,20 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
           <section className="panel">
             <div className="panel-header">
               <div className="panel-title">
-                <Users size={14} color="#f59e0b" />
-                Live Holiday Roster &amp; DND Controls
+                <Users size={14} color="#dcc79a" />
+                Who's on holiday
               </div>
-              <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>live Cedar input</span>
+              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>the rules read this live</span>
             </div>
             <div className="panel-body stack" style={{ gap: 7 }}>
               {state.actors
                 .filter((a) => a.kind === 'Human')
                 .map((human) => (
-                  <div
-                    key={human.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                      padding: '6px 9px',
-                      borderRadius: 7,
-                      background: 'var(--bg-code)',
-                      border: '1px solid var(--border-hairline)',
-                    }}
-                  >
+                  <div key={human.id} className="roster-row">
                     <div>
                       <div style={{ fontSize: 12, fontWeight: 600 }}>{human.displayName}</div>
                       <div className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                        {human.id} · {human.onVacation ? `PTO (${human.location ?? 'Holiday'})` : 'On-Duty Skeleton Crew'}
+                        {human.onVacation ? `On holiday · ${human.location ?? 'away'}` : 'On duty'}
                       </div>
                     </div>
                     <button
@@ -409,11 +395,11 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
                       onClick={async () => {
                         const nextVacay = !human.onVacation;
                         await api.toggleActor(human.id, { onVacation: nextVacay, onDuty: !nextVacay, dndActive: nextVacay });
-                        pushNotice(`${human.displayName} switched to ${nextVacay ? 'HOLIDAY DND (Cedar blocks writes/witness)' : 'ON-DUTY'}`, nextVacay ? 'amber' : 'emerald');
+                        pushNotice(`${human.displayName} is now ${nextVacay ? 'on holiday — do not disturb' : 'on duty'}`, nextVacay ? 'amber' : 'emerald');
                         onRefresh();
                       }}
                     >
-                      {human.onVacation ? 'PTO · DND' : 'ON-DUTY'}
+                      {human.onVacation ? 'On holiday' : 'On duty'}
                     </button>
                   </div>
                 ))}
@@ -423,8 +409,8 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
           <section className="panel">
             <div className="panel-header">
               <div className="panel-title">
-                <Terminal size={14} color="#38bdf8" />
-                Live TCP Tunnel Oscilloscope &amp; Frames
+                <Terminal size={14} color="#a9cbdb" />
+                Live connection monitor
               </div>
               <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
                 {probeEvents.length} events
@@ -435,7 +421,7 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
               <div className="terminal-log">
                 {probeEvents.length === 0 ? (
                   <span style={{ color: 'var(--text-muted)' }}>
-                    # awaiting active tunnel stream probe (/proxy/:serviceId/stream)
+                    Nothing connected. Open a pass to see live traffic here.
                   </span>
                 ) : (
                   probeEvents.slice(-14).map((ev, i) => (
@@ -444,14 +430,22 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
                       style={{
                         color:
                           ev.phase === 'SEVERED' || ev.phase === 'ERROR'
-                            ? '#fca5a5'
+                            ? '#ff8a6e'
                             : ev.phase === 'CONNECTED'
-                              ? '#6ee7b7'
-                              : '#94a3b8',
+                              ? '#f2c66e'
+                              : '#8d8878',
                       }}
                     >
-                      [{ev.atIso.slice(11, 23)}] {ev.phase} {ev.serviceId}{' '}
-                      {ev.frame ? JSON.stringify(ev.frame) : ev.message}
+                      <span title={ev.frame ? JSON.stringify(ev.frame) : ev.message}>
+                        [{ev.atIso.slice(11, 19)}]{' '}
+                        {ev.phase === 'CONNECTED'
+                          ? `Connected to ${serviceName(ev.serviceId, state.services)}`
+                          : ev.phase === 'SEVERED'
+                            ? `Cut off from ${serviceName(ev.serviceId, state.services)}`
+                            : ev.phase === 'ERROR'
+                              ? `Refused: ${ev.message ?? 'no valid pass'}`
+                              : `${serviceName(ev.serviceId, state.services)} · ${String(ev.frame?.latencyP99Ms ?? '—')} ms`}
+                      </span>
                     </div>
                   ))
                 )}
@@ -461,9 +455,9 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
 
           <section className="panel">
             <div className="panel-header">
-              <div className="panel-title">Hash-Chained Audit Ledger</div>
+              <div className="panel-title">Activity log (can't be secretly edited)</div>
               <button className="btn btn-sm" onClick={() => onNavigate('/replay')}>
-                Replay Diff
+                Open replay
               </button>
             </div>
             <div style={{ maxHeight: 230, overflowY: 'auto' }}>
@@ -476,16 +470,16 @@ export function CommandPlane({ state, nowMs, probeEvents, terminalEvents, onRefr
                       fontSize: 10,
                       color:
                         entry.eventType.includes('REJECTED') || entry.eventType.includes('SEVERED')
-                          ? '#fca5a5'
+                          ? '#ff8a6e'
                           : entry.eventType.includes('MINTED') || entry.eventType.includes('OPENED')
-                            ? '#6ee7b7'
-                            : '#7dd3fc',
+                            ? '#f2c66e'
+                            : '#a9cbdb',
                     }}
                   >
-                    {entry.eventType}
+                    {entry.eventType.replace(/_/g, ' ').toLowerCase()}
                   </span>
                   <span style={{ color: 'var(--text-secondary)', lineHeight: 1.35 }}>
-                    {entry.summary}{' '}
+                    <span title={entry.summary}>{humanizeText(entry.summary, state.services)}</span>{' '}
                     <span className="mono" style={{ color: 'var(--text-muted)', fontSize: 10 }}>
                       [{entry.entryHash.slice(0, 8)}]
                     </span>

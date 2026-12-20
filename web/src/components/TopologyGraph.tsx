@@ -1,4 +1,12 @@
-import type { DependencyEdge, LeaseRecord, ServiceNode } from '../types';
+import type { Actor, DependencyEdge, LeaseRecord, ServiceNode } from '../types';
+import { actorName } from '../humanize';
+
+const RELATION_WORDS: Record<string, string> = {
+  calls_sync: 'calls',
+  shares_cache: 'shares a cache',
+  reads_store: 'reads from',
+  publishes_event: 'sends events',
+};
 
 interface Props {
   services: ServiceNode[];
@@ -7,6 +15,7 @@ interface Props {
   selectedServiceId: string;
   onSelect: (serviceId: string) => void;
   highlightedEdges?: string[];
+  actors?: Actor[];
 }
 
 // Explicit non-overlapping coordinates & label offsets tuned for crisp 780x450 visual geometry
@@ -36,71 +45,75 @@ export function TopologyGraph({
   selectedServiceId,
   onSelect,
   highlightedEdges = [],
+  actors,
 }: Props) {
   const activeLeaseServices = new Set(leases.filter((l) => l.status === 'ACTIVE').map((l) => l.targetServiceId));
   const severedLeaseServices = new Set(leases.filter((l) => l.status !== 'ACTIVE').map((l) => l.targetServiceId));
 
+  const actorLabel = (id: string) => actors?.find((a) => a.id === id)?.displayName?.split(' ')[0] ?? actorName(id);
+  const awayOwners = Array.from(
+    new Set(services.filter((sv) => sv.frozen && sv.ownerOnVacation).map((sv) => actorLabel(sv.ownerId))),
+  );
+  const frozenLabel = awayOwners.length
+    ? `FROZEN FOR THE HOLIDAY · ${awayOwners.join(' & ').toUpperCase()} AWAY`
+    : 'FROZEN FOR THE HOLIDAY';
+  const INK = '#f1eadb';
+  const MUTED = '#8d8878';
+
   return (
     <div className="topo-wrap">
-      <svg className="topo-svg" viewBox="0 0 780 450" role="img" aria-label="FROSTLOCK Service and WireGuard Mesh Topology">
+      <svg className="topo-svg" viewBox="0 0 780 450" role="img" aria-label="Map of the shop's services and how they depend on each other">
         <defs>
-          <pattern id="grid-sm" width="26" height="26" patternUnits="userSpaceOnUse">
-            <path d="M 26 0 L 0 0 0 26" fill="none" stroke="rgba(148,163,184,0.055)" strokeWidth="1" />
+          <pattern id="topo-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(169, 203, 219, 0.09)" strokeWidth="2" />
           </pattern>
-          <marker id="arrow-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(148,163,184,0.45)" />
+          <marker id="arrow-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="rgba(241, 234, 219,0.5)" strokeWidth="1.4" />
           </marker>
-          <marker id="arrow-crit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+          <marker id="arrow-crit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="#dcc79a" strokeWidth="1.4" />
           </marker>
-          <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+          <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="#f2b84b" strokeWidth="1.6" />
           </marker>
-          <filter id="glow-ice" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
-        <rect width="780" height="450" fill="url(#grid-sm)" />
+        {/* survey-map ticks along the edges, like a printed trail map */}
+        {Array.from({ length: 31 }, (_, i) => (
+          <line key={`tx${i}`} x1={i * 26} y1={0} x2={i * 26} y2={i % 5 === 0 ? 7 : 3} stroke="rgba(241,234,219,0.22)" />
+        ))}
+        {Array.from({ length: 18 }, (_, i) => (
+          <line key={`ty${i}`} x1={0} y1={i * 26} x2={i % 5 === 0 ? 7 : 3} y2={i * 26} stroke="rgba(241,234,219,0.22)" />
+        ))}
 
-        {/* Frozen Blast-Zone Perimeter */}
-        <rect
-          x="284"
-          y="236"
-          width="474"
-          height="196"
-          rx="16"
-          fill="rgba(56, 189, 248, 0.04)"
-          stroke="rgba(56, 189, 248, 0.34)"
-          strokeDasharray="6 5"
-          strokeWidth="1.2"
-        />
-        <text x="300" y="255" fill="#38bdf8" fontSize="9.2" fontFamily="var(--font-mono)" letterSpacing="0.6">
-          FROZEN BLAST ZONE · MAYA LIN HOLIDAY DND (TIER 2 GATE)
+        {/* Frozen zone: hatched, like a closed run on a piste map */}
+        <rect x="284" y="236" width="474" height="196" fill="url(#topo-hatch)" stroke="rgba(169, 203, 219, 0.45)" strokeDasharray="2 4" strokeWidth="1" />
+        <rect x="284" y="236" width={frozenLabel.length * 7 + 24} height="20" fill="#a9cbdb" />
+        <text x="295" y="250" fill="#0b1322" fontSize="10" fontWeight="700" fontFamily="var(--font-mono)" letterSpacing="0.8">
+          {frozenLabel}
         </text>
 
-        {/* Tailscale Break-Glass Proxy Gate label */}
-        <rect x="18" y="14" width="246" height="30" rx="7" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.35)" />
-        <circle cx="33" cy="29" r="4" fill="#10b981" />
-        <text x="45" y="33" fill="#a7f3d0" fontSize="10" fontFamily="var(--font-mono)">
-          tsnet / LOCAL DEFAULT-DENY PROXY
-        </text>
-
-        {/* Legend */}
-        <g transform="translate(490, 20)" fontSize="9.5" fontFamily="var(--font-mono)" fill="#94a3b8">
-          <circle cx="6" cy="8" r="4" fill="#38bdf8" />
-          <text x="15" y="11">Frozen</text>
-          <circle cx="72" cy="8" r="4" fill="#10b981" />
-          <text x="81" y="11">Lease Open</text>
-          <circle cx="164" cy="8" r="4" fill="#ef4444" />
-          <text x="173" y="11">Spike / Severed</text>
+        {/* Gatekeeper sign */}
+        <g transform="translate(18, 16)">
+          <rect width="250" height="26" fill="none" stroke="rgba(242, 184, 75,0.55)" />
+          <rect width="26" height="26" fill="#f2b84b" />
+          <path d="M8 13 h10 M13 8 v10" stroke="#0b1322" strokeWidth="2.4" transform="rotate(45 13 13)" />
+          <text x="36" y="17" fill="#f2b84b" fontSize="10" fontFamily="var(--font-mono)" letterSpacing="0.6">
+            GATE SHUT · NOTHING PASSES BY DEFAULT
+          </text>
         </g>
 
-        {/* Curved Dependency Edges */}
+        {/* Legend */}
+        <g transform="translate(486, 22)" fontSize="9.5" fontFamily="var(--font-mono)" fill={MUTED} letterSpacing="0.5">
+          <rect x="0" y="3" width="10" height="10" fill="url(#topo-hatch)" stroke="#a9cbdb" />
+          <text x="15" y="12">FROZEN</text>
+          <rect x="72" y="3" width="10" height="10" fill="#f2b84b" />
+          <text x="87" y="12">PASS OPEN</text>
+          <rect x="164" y="3" width="10" height="10" fill="#ff5a36" />
+          <text x="179" y="12">IN TROUBLE</text>
+        </g>
+
+        {/* Dependency edges */}
         {edges.map((edge) => {
           const from = NODE_POS[edge.from];
           const to = NODE_POS[edge.to];
@@ -115,59 +128,48 @@ export function TopologyGraph({
           const isHighlighted = highlightedEdges.includes(edge.id);
           const hasActiveTarget = activeLeaseServices.has(edge.to) || activeLeaseServices.has(edge.from);
           const stroke = isHighlighted
-            ? '#38bdf8'
-            : hasActiveTarget && (edge.to === 'promo-engine' || edge.from === 'promo-engine')
-              ? '#10b981'
+            ? '#a9cbdb'
+            : hasActiveTarget
+              ? '#f2b84b'
               : edge.critical
-                ? 'rgba(245, 158, 11, 0.52)'
-                : 'rgba(148, 163, 184, 0.30)';
+                ? 'rgba(220, 199, 154, 0.6)'
+                : 'rgba(241, 234, 219, 0.32)';
+          const label = RELATION_WORDS[edge.relation] ?? edge.relation.replace(/_/g, ' ');
 
           return (
             <g key={edge.id}>
+              <title>{`${edge.from} → ${edge.to} · ${edge.relation}${edge.label ? ` · ${edge.label}` : ''}`}</title>
               <path
                 id={`path-${edge.id}`}
                 d={pathD}
                 fill="none"
                 stroke={stroke}
-                strokeWidth={isHighlighted ? 2.5 : edge.critical ? 1.7 : 1.2}
-                className={hasActiveTarget || isHighlighted ? 'edge-flow' : undefined}
-                markerEnd={
-                  hasActiveTarget && edge.to === 'promo-engine'
-                    ? 'url(#arrow-active)'
-                    : edge.critical
-                      ? 'url(#arrow-crit)'
-                      : 'url(#arrow-dim)'
-                }
+                strokeWidth={isHighlighted ? 2.4 : edge.critical ? 1.6 : 1.1}
+                strokeDasharray={edge.critical || isHighlighted || hasActiveTarget ? undefined : '5 4'}
+                markerEnd={hasActiveTarget ? 'url(#arrow-active)' : edge.critical ? 'url(#arrow-crit)' : 'url(#arrow-dim)'}
               />
               {(hasActiveTarget || isHighlighted) && (
-                <circle r="3.2" fill={isHighlighted ? '#38bdf8' : '#10b981'}>
+                <rect x="-3" y="-3" width="6" height="6" fill={isHighlighted ? '#a9cbdb' : '#f2b84b'}>
                   <animateMotion dur="2.2s" repeatCount="indefinite" path={pathD} />
-                </circle>
+                </rect>
               )}
-              <rect
-                x={labelX - 46}
-                y={labelY - 8}
-                width="92"
-                height="15"
-                rx="4"
-                fill="rgba(8,10,13,0.92)"
-                stroke="rgba(148,163,184,0.16)"
-              />
+              <rect x={labelX - label.length * 2.9 - 6} y={labelY - 8} width={label.length * 5.8 + 12} height="15" fill="#0b1322" />
               <text
                 x={labelX}
-                y={labelY + 2.5}
+                y={labelY + 3}
                 textAnchor="middle"
-                fill={isHighlighted ? '#7dd3fc' : edge.critical ? '#fcd34d' : '#94a3b8'}
-                fontSize="8.2"
+                fill={isHighlighted ? '#a9cbdb' : edge.critical ? '#dcc79a' : MUTED}
+                fontSize="9"
                 fontFamily="var(--font-mono)"
+                letterSpacing="0.3"
               >
-                {edge.relation}
+                {label}
               </text>
             </g>
           );
         })}
 
-        {/* Service Nodes */}
+        {/* Service plates */}
         {services.map((svc) => {
           const pos = NODE_POS[svc.id] ?? { x: svc.x, y: svc.y };
           const isSelected = svc.id === selectedServiceId;
@@ -175,35 +177,16 @@ export function TopologyGraph({
           const isSevered = !isActiveTunnel && severedLeaseServices.has(svc.id);
           const isSpiking = svc.latencyP99Ms >= 600 || svc.errorRatePct >= 5;
 
-          const border = isActiveTunnel
-            ? '#10b981'
-            : isSpiking
-              ? '#ef4444'
-              : isSelected
-                ? '#38bdf8'
-                : svc.frozen
-                  ? 'rgba(56, 189, 248, 0.55)'
-                  : 'rgba(148, 163, 184, 0.45)';
-
-          const badgeColor = isActiveTunnel
-            ? '#10b981'
-            : isSpiking
-              ? '#ef4444'
-              : isSevered
-                ? '#f87171'
-                : svc.frozen
-                  ? '#38bdf8'
-                  : '#94a3b8';
-
+          const signal = isActiveTunnel ? '#f2b84b' : isSpiking ? '#ff5a36' : isSevered ? '#ff5a36' : svc.frozen ? '#a9cbdb' : MUTED;
           const statusText = isActiveTunnel
-            ? 'LEASE OPEN'
+            ? 'PASS OPEN'
             : isSpiking
-              ? 'LATENCY SPIKE'
+              ? 'SLOW · IN TROUBLE'
               : isSevered
-                ? 'TUNNEL SEVERED'
+                ? 'ACCESS CUT OFF'
                 : svc.frozen
                   ? 'FROZEN'
-                  : 'DIAGNOSTIC';
+                  : 'READ-ONLY';
 
           return (
             <g
@@ -211,38 +194,31 @@ export function TopologyGraph({
               transform={`translate(${pos.x - 84}, ${pos.y - 34})`}
               onClick={() => onSelect(svc.id)}
               style={{ cursor: 'pointer' }}
+              role="button"
+              aria-label={`${svc.displayName}: ${statusText.toLowerCase()}`}
             >
-              {isActiveTunnel && (
-                <rect
-                  x="-4"
-                  y="-4"
-                  width="176"
-                  height="76"
-                  rx="13"
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="1.5"
-                  opacity="0.55"
-                />
-              )}
-              <rect
-                width="168"
-                height="68"
-                rx="10"
-                fill={isSelected ? '#141f2e' : '#0f141c'}
-                stroke={border}
-                strokeWidth={isSelected ? 2 : 1.3}
-                filter={isSelected ? 'url(#glow-ice)' : undefined}
-              />
-              <circle cx="15" cy="18" r="4" fill={badgeColor} />
-              <text x="25" y="21" fill="#e6edf3" fontSize="11.5" fontWeight="700" fontFamily="var(--font-mono)">
-                {svc.displayName}
+              <title>{`${svc.displayName} (${svc.id}) · owner ${svc.ownerId}${svc.ownerDndActive ? ' · do not disturb' : ''}`}</title>
+              <rect width="168" height="68" fill={isSelected ? '#f1eadb' : '#0f192b'} stroke={isSelected ? '#f1eadb' : 'rgba(241,234,219,0.28)'} strokeWidth="1" />
+              <rect width="5" height="68" fill={signal} />
+              {isActiveTunnel && <rect x="-4" y="-4" width="176" height="76" fill="none" stroke="#f2b84b" strokeWidth="1.2" strokeDasharray="3 3" />}
+              <text
+                x="15"
+                y="22"
+                fill={isSelected ? '#1a1712' : INK}
+                fontSize="15"
+                fontWeight="800"
+                fontFamily="var(--font-display)"
+                style={{ fontStretch: '70%', textTransform: 'uppercase', letterSpacing: '0.02em' }}
+              >
+                {svc.displayName.toUpperCase()}
               </text>
-              <text x="15" y="38" fill={badgeColor} fontSize="8.6" fontWeight="600" fontFamily="var(--font-mono)" letterSpacing="0.5">
-                {statusText} {svc.ownerDndActive ? '· DND' : ''}
+              <text x="15" y="39" fill={isSelected ? (signal === MUTED ? '#4a463c' : '#1a1712') : signal} fontSize="9" fontWeight="600" fontFamily="var(--font-mono)" letterSpacing="0.6">
+                {statusText}
+                {svc.ownerDndActive ? ' · OWNER ASLEEP' : ''}
               </text>
-              <text x="15" y="54" fill="#94a3b8" fontSize="9.1" fontFamily="var(--font-mono)">
-                p99 {svc.latencyP99Ms}ms · err {svc.errorRatePct}%
+              <line x1="15" y1="46" x2="156" y2="46" stroke={isSelected ? 'rgba(26,23,18,0.25)' : 'rgba(241,234,219,0.12)'} />
+              <text x="15" y="59" fill={isSelected ? '#4a463c' : MUTED} fontSize="9.5" fontFamily="var(--font-mono)">
+                {svc.latencyP99Ms} ms · {svc.errorRatePct}% errors
               </text>
             </g>
           );

@@ -26,25 +26,25 @@ export function LatencyCliffChart({ samples }: { samples: Sample[] }) {
   const checkoutPts = toCoords(data.map((d) => d.checkoutP99Ms), 320);
 
   return (
-    <div style={{ background: '#05070a', border: '1px solid var(--border-hairline)', borderRadius: 9, padding: '8px 10px' }}>
+    <div style={{ background: '#070c16', border: '1px solid var(--border-hairline)', borderRadius: 4, padding: '8px 10px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
         <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', letterSpacing: '0.07em' }}>
-          LIVE SLA TELEMETRY CLIFF
+          CHECKOUT SPEED (LOWER IS BETTER)
         </span>
         <div style={{ display: 'flex', gap: 10, fontSize: 10.5 }} className="mono">
-          <span style={{ color: '#f59e0b' }}>promo p99: {latest.promoP99Ms}ms</span>
-          <span style={{ color: '#38bdf8' }}>checkout p99: {latest.checkoutP99Ms}ms</span>
-          <span style={{ color: '#10b981' }}>redis: {latest.redisLatencyMs}ms</span>
+          <span style={{ color: '#dcc79a' }}>promo p99: {latest.promoP99Ms}ms</span>
+          <span style={{ color: '#a9cbdb' }}>checkout p99: {latest.checkoutP99Ms}ms</span>
+          <span style={{ color: '#f2b84b' }}>redis: {latest.redisLatencyMs}ms</span>
         </div>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 90, display: 'block' }}>
         {[24, 55, 86].map((gy) => (
-          <line key={gy} x1={padX} y1={gy} x2={w - padX} y2={gy} stroke="rgba(148,163,184,0.09)" strokeDasharray="3 4" />
+          <line key={gy} x1={padX} y1={gy} x2={w - padX} y2={gy} stroke="rgba(241, 234, 219,0.09)" strokeDasharray="3 4" />
         ))}
         {data.length > 1 && (
           <>
-            <polyline fill="none" stroke="#f59e0b" strokeWidth="1.9" strokeLinejoin="round" points={promoPts} />
-            <polyline fill="none" stroke="#38bdf8" strokeWidth="2.1" strokeLinejoin="round" points={checkoutPts} />
+            <polyline fill="none" stroke="#dcc79a" strokeWidth="1.9" strokeLinejoin="round" points={promoPts} />
+            <polyline fill="none" stroke="#a9cbdb" strokeWidth="2.1" strokeLinejoin="round" points={checkoutPts} />
           </>
         )}
       </svg>
