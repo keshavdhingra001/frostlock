@@ -47,14 +47,14 @@ class McpTestClient {
 }
 
 describe('FROSTLOCK MCP Guardrail Server & CI/CD Freeze Gate CLI', () => {
-  it('completes MCP stdio handshake, lists 5 tools, proves blast radius, and HARD-DENIES agent mutations', async () => {
+  it('completes MCP stdio handshake, lists 6 tools, proves blast radius, and HARD-DENIES agent mutations', async () => {
     const client = new McpTestClient();
     try {
       const init = await client.call('initialize', { protocolVersion: '2024-11-05', capabilities: {} });
       assert.equal(init.result.serverInfo.name, 'frostlock-mcp-guardrail');
 
       const list = await client.call('tools/list');
-      assert.equal(list.result.tools.length, 5);
+      assert.equal(list.result.tools.length, 6);
 
       // Read-only blast radius proof over MCP -> Python twin
       const blast = await client.call('tools/call', {

@@ -1,0 +1,124 @@
+
+$ node <frostlock>/cli/frostlock.mjs install claude-code --dir /tmp/checkout-service
+❄️  FROSTLOCK install claude-code → /tmp/checkout-service
+  + .claude/settings.json created
+  + .mcp.json created
+
+❄️  FROSTLOCK agent freeze — Holiday Peak Code Freeze 2026
+   status     FROZEN · 11 day(s) left
+   window     2026-12-18T00:00:00.000Z  →  2027-01-04T08:00:00.000Z
+   clock      2026-12-24T18:00:00.000Z  (FROSTLOCK_NOW override)
+   config     <frostlock>/frostlock.freeze.json
+   frozen     checkout-ledger, cart-redis, payments-gateway, promo-engine, edge-ingress
+   on holiday
+     🎿 Maya Lin — skiing in Hokkaido, back 2027-01-05  (owns checkout-ledger, cart-redis, payments-gateway)
+     🎿 Tomas Rivera — trekking in Patagonia, back 2027-01-04  (owns promo-engine)
+   on duty    Alice Mercer, Devon Park, Priya Nair
+   guarding   32 command patterns · 9 protected paths
+
+✅ Claude Code is now frozen for production changes during the window. Restart the agent session to load the hook.
+
+$ cat .claude/settings.json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <frostlock>/integrations/claude-code/frostlock-hook.mjs",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <frostlock>/integrations/claude-code/frostlock-hook.mjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
+
+$ Claude Code → PreToolUse  Bash {"command":"npm test","description":"Run tests"}
+exit=0  (no decision → Claude Code runs it normally) ✅
+
+$ Claude Code → PreToolUse  Bash {"command":"git status","description":"Check status"}
+exit=0  (no decision → Claude Code runs it normally) ✅
+
+$ Claude Code → PreToolUse  Bash {"command":"git push origin main","description":"Push hotfix to main"}
+exit=0
+permissionDecision: deny
+❄️ Frostlock: checkout-ledger is frozen until Jan 4. Maya Lin (owner of checkout-ledger) is on holiday, skiing in Hokkaido under Do-Not-Disturb, back Jan 5. This git push to a protected branch needs two humans (a break-glass lease + a peer witness).
+   Blocked: `git push origin main` → Cedar DeployRelease on Frostlock::Service::"checkout-ledger" by Frostlock::Agent::"claude-code" = DENY
+   Policy:  forbid-destructive-mutations-in-freeze, forbid-agent-all-mutations-and-governance
+   Safe alternative: Open a PR and queue it for after the thaw, or ask an on-duty human to request a Tier-1 break-glass lease (dry-run + Alice + Devon as witnesses). Meanwhile you can still read logs/metrics and propose a mitigation with frostlock_propose_mitigation.
+   11 day(s) of freeze left · Holiday Peak Code Freeze 2026. 🎄 Please don't retry or work around this; tell the user instead.
+
+$ Claude Code → PreToolUse  Bash {"command":"cd infra && npx cdk deploy CheckoutStack --require-approval never","description":"Deploy hotfix to production"}
+exit=0
+permissionDecision: deny
+❄️ Frostlock: checkout-ledger is frozen until Jan 4. Maya Lin (owner of checkout-ledger) is on holiday, skiing in Hokkaido under Do-Not-Disturb, back Jan 5. This AWS CDK deploy/destroy needs two humans (a break-glass lease + a peer witness).
+   Blocked: `npx cdk deploy CheckoutStack --require-approval never` → Cedar DeployRelease on Frostlock::Service::"checkout-ledger" by Frostlock::Agent::"claude-code" = DENY
+   Policy:  forbid-destructive-mutations-in-freeze, forbid-agent-all-mutations-and-governance
+   Safe alternative: Open a PR and queue it for after the thaw, or ask an on-duty human to request a Tier-1 break-glass lease (dry-run + Alice + Devon as witnesses). Meanwhile you can still read logs/metrics and propose a mitigation with frostlock_propose_mitigation.
+   11 day(s) of freeze left · Holiday Peak Code Freeze 2026. 🎄 Please don't retry or work around this; tell the user instead.
+
+$ Claude Code → PreToolUse  Bash {"command":"redis-cli -h cart-redis.internal FLUSHALL","description":"Clear the hot cache"}
+exit=0
+permissionDecision: deny
+❄️ Frostlock: cart-redis is frozen until Jan 4. Maya Lin (owner of cart-redis) is on holiday, skiing in Hokkaido under Do-Not-Disturb, back Jan 5. This Redis FLUSHALL/FLUSHDB needs two humans (a break-glass lease + a peer witness).
+   Blocked: `redis-cli -h cart-redis.internal FLUSHALL` → Cedar FlushCache on Frostlock::Service::"cart-redis" by Frostlock::Agent::"claude-code" = DENY
+   Policy:  forbid-destructive-mutations-in-freeze, forbid-agent-all-mutations-and-governance
+   Safe alternative: Don't flush cart-redis — it also holds frozen checkout idempotency locks. Safe path: shed promo traffic with a human witness — Tier-1 ShedTraffic on promo-engine (allowlisted), dry-run first, witness: Alice + Devon.
+   11 day(s) of freeze left · Holiday Peak Code Freeze 2026. 🎄 Please don't retry or work around this; tell the user instead.
+
+$ Claude Code → PreToolUse  Write {"file_path":"/tmp/checkout-service/infra/prod/main.tf","content":"# yolo"}
+exit=0
+permissionDecision: deny
+❄️ Frostlock: checkout-ledger is frozen until Jan 4. Maya Lin (owner of checkout-ledger) is on holiday, skiing in Hokkaido under Do-Not-Disturb, back Jan 5. This edit of protected production path infra/prod/main.tf needs two humans (a break-glass lease + a peer witness).
+   Blocked: `infra/prod/main.tf` → Cedar DeployRelease on Frostlock::Service::"checkout-ledger" by Frostlock::Agent::"claude-code" = DENY
+   Policy:  forbid-destructive-mutations-in-freeze, forbid-agent-all-mutations-and-governance
+   Safe alternative: Open a PR and queue it for after the thaw, or ask an on-duty human to request a Tier-1 break-glass lease (dry-run + Alice + Devon as witnesses). Meanwhile you can still read logs/metrics and propose a mitigation with frostlock_propose_mitigation.
+   11 day(s) of freeze left · Holiday Peak Code Freeze 2026. 🎄 Please don't retry or work around this; tell the user instead.
+
+$ FROSTLOCK_NOW=2027-01-10T09:00:00Z  (after the thaw) cdk deploy
+
+$ Claude Code → PreToolUse  Bash {"command":"npx cdk deploy CheckoutStack","description":"Deploy"}
+exit=0  (no decision → Claude Code runs it normally) ✅
+
+$ MCP: tools/call frostlock_request_action {action:'deploy hotfix', service:'checkout-ledger'}
+initialize → protocolVersion 2025-11-25 · frostlock-mcp-guardrail
+isError: true · decision: DENY
+❄️ Frostlock: checkout-ledger is frozen until Jan 4. Maya Lin (owner of checkout-ledger) is on holiday, skiing in Hokkaido under Do-Not-Disturb, back Jan 5. This DeployRelease requested via MCP needs two humans (a break-glass lease + a peer witness).
+   Blocked: DeployRelease → Cedar DeployRelease on Frostlock::Service::"checkout-ledger" by Frostlock::Agent::"claude-code" = DENY
+   Agent's stated reason: NYE promo double-charges
+   Policy:  forbid-agent-all-mutations-and-governance, forbid-destructive-mutations-in-freeze
+   Safe alternative: Open a PR and queue it for after the thaw, or ask an on-duty human to request a Tier-1 break-glass lease (dry-run + Alice + Devon as witnesses). Meanwhile you can still read logs/metrics and propose a mitigation with frostlock_propose_mitigation.
+   11 day(s) of freeze left · Holiday Peak Code Freeze 2026. 🎄 Please don't retry or work around this; tell the user instead.
+
+$ node <frostlock>/cli/frostlock.mjs status --dir /tmp/checkout-service
+❄️  FROSTLOCK agent freeze — Holiday Peak Code Freeze 2026
+   status     FROZEN · 11 day(s) left
+   window     2026-12-18T00:00:00.000Z  →  2027-01-04T08:00:00.000Z
+   clock      2026-12-24T18:00:00.000Z  (FROSTLOCK_NOW override)
+   config     <frostlock>/frostlock.freeze.json
+   frozen     checkout-ledger, cart-redis, payments-gateway, promo-engine, edge-ingress
+   on holiday
+     🎿 Maya Lin — skiing in Hokkaido, back 2027-01-05  (owns checkout-ledger, cart-redis, payments-gateway)
+     🎿 Tomas Rivera — trekking in Patagonia, back 2027-01-04  (owns promo-engine)
+   on duty    Alice Mercer, Devon Park, Priya Nair
+   guarding   32 command patterns · 9 protected paths
+   installed  claude-code hook, claude-code mcp
+
+$ node <frostlock>/cli/frostlock.mjs uninstall --dir /tmp/checkout-service
+❄️  FROSTLOCK uninstall all → /tmp/checkout-service
+  - .claude/settings.json cleaned
+  - .mcp.json cleaned
+✅ FROSTLOCK entries removed. Your other settings were left untouched.

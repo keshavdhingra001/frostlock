@@ -9,6 +9,7 @@ import {
   createInitialServices,
 } from '../control-plane/dist/src/domain.js';
 import { ImmutableAuditLedger } from '../control-plane/dist/src/ledger.js';
+import { installedIn, runInstall, statusReport } from './agent-freeze.mjs';
 
 function parseArgs(argv) {
   const flags = {};
@@ -34,6 +35,18 @@ function parseArgs(argv) {
 function usage() {
   console.log(`FROSTLOCK CLI — Holiday Code-Freeze & Ephemeral Break-Glass Gate
 
+Agent freeze (one line, no cloud account needed):
+  install claude-code|cursor [--dir <project>] [--dry-run]
+      Freeze an AI coding agent: merges a Cedar-backed PreToolUse hook (.claude/settings.json) + MCP server
+      (.mcp.json) for Claude Code, or beforeShellExecution hook + .cursor/mcp.json for Cursor. Never clobbers.
+
+  uninstall [claude-code|cursor|all] [--dir <project>] [--dry-run]
+      Remove only FROSTLOCK's entries, leaving the rest of your settings intact.
+
+  status [--dir <project>] [--json]          Freeze window, frozen services, who is on holiday (local config).
+  status --url http://127.0.0.1:4310         Query a live FROSTLOCK Control Plane instead.
+      Config: frostlock.freeze.json (override FROSTLOCK_FREEZE_CONFIG). Fake the clock: FROSTLOCK_NOW=2026-12-24T18:00:00Z
+
 Commands:
   ci-gate --service <id> --action <Action> [--actor <id>] [--kind Human|Agent] [--lease-tier <0|1|2>] [--witnesses <n>] [--dry-run] [--sts-tag]
       Evaluate a CI/CD or agent action against formal AWS Cedar policies.
@@ -45,9 +58,6 @@ Commands:
   verify-bundle <frostlock-audit-bundle.json>
       Offline cryptographic verification of a self-contained Compliance Audit Bundle
       (verifies Ed25519 bundle signature, bundle SHA-256 hash, AND full embedded ledger chain).
-
-  status [--url http://127.0.0.1:4310]
-      Query live FROSTLOCK Control Plane health & active freeze state.
 
   replay <ownerId> [--url http://127.0.0.1:4310]
       Print Return-from-Vacation Replay Diff for a vacationing owner (e.g. maya, tomas, all).
@@ -258,6 +268,41 @@ async function main() {
       console.error(JSON.stringify({ valid: false, error: err instanceof Error ? err.message : String(err) }, null, 2));
       process.exit(2);
     }
+  }
+
+  if (cmd === 'install' || cmd === 'uninstall') {
+    const target = positional[1] ?? (cmd === 'uninstall' ? 'all' : undefined);
+    if (cmd === 'install' && !['claude-code', 'cursor'].includes(target)) {
+      console.error('Usage: frostlock install claude-code|cursor [--dir <project>] [--dry-run]');
+      process.exit(1);
+    }
+    const dir = flags.dir ?? process.cwd();
+    const dryRun = flags['dry-run'] === 'true';
+    console.log(`❄️  FROSTLOCK ${cmd} ${target} → ${dir}${dryRun ? ' (dry run)' : ''}`);
+    runInstall({ target, dir, dryRun, uninstall: cmd === 'uninstall' });
+    if (!dryRun) {
+      if (cmd === 'install') {
+        const { text } = statusReport(dir);
+        console.log(`\n${text}`);
+        console.log(`\n✅ ${target === 'cursor' ? 'Cursor' : 'Claude Code'} is now frozen for production changes during the window. Restart the agent session to load the hook.`);
+      } else {
+        console.log('✅ FROSTLOCK entries removed. Your other settings were left untouched.');
+      }
+    }
+    process.exit(0);
+  }
+
+  if (cmd === 'status' && !flags.url && !flags.live) {
+    const dir = flags.dir ?? process.cwd();
+    const report = statusReport(dir);
+    if (flags.json === 'true') {
+      console.log(JSON.stringify({ ...report.state, name: report.config.freezeWindow.name, config: report.config.__path, frozenServices: report.config.frozenServices.map((s) => s.id), ownersOnHoliday: report.config.owners.filter((o) => o.onHoliday), installed: installedIn(dir) }, null, 2));
+    } else {
+      console.log(report.text);
+      const inst = installedIn(dir);
+      console.log(`   installed  ${inst.length ? inst.join(', ') : 'nothing in this directory (run: frostlock install claude-code)'}`);
+    }
+    process.exit(0);
   }
 
   const baseUrl = (flags.url ?? process.env.FROSTLOCK_URL ?? 'http://127.0.0.1:4310').replace(/\/+$/, '');
