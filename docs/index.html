@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FROSTLOCK — Cryptographic Holiday Code-Freeze & Ephemeral Break-Glass Plane</title>
+    <meta
+      name="description"
+      content="Formal AWS Cedar policy engine, embedded Go Tailscale tsnet proxy with exact-ms TCP RST severance, Python Strands blast-radius twin, Step Functions dual-custody saga, and MCP guardrails."
+    />
+    <style>
+      :root {
+        --bg: #07090c;
+        --panel: #0d1117;
+        --elevated: #121821;
+        --code: #090d12;
+        --border: rgba(148, 163, 184, 0.14);
+        --border-ice: rgba(56, 189, 248, 0.36);
+        --text: #e6edf3;
+        --muted: #94a3b8;
+        --dim: #64748b;
+        --ice: #38bdf8;
+        --emerald: #10b981;
+        --amber: #f59e0b;
+        --crimson: #ef4444;
+        --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+        --sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.55;
+      }
+      body {
+        background-image:
+          radial-gradient(circle at 18% -8%, rgba(56, 189, 248, 0.11), transparent 44%),
+          radial-gradient(circle at 86% 6%, rgba(16, 185, 129, 0.06), transparent 36%),
+          radial-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 24px 24px;
+      }
+      .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+      a { color: inherit; text-decoration: none; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+
+      /* Nav */
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(7, 9, 12, 0.88);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-inner {
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.12em; font-size: 14px; }
+      .brand-icon {
+        width: 30px; height: 30px; border-radius: 8px;
+        display: grid; place-items: center;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid var(--border-ice);
+        color: var(--ice);
+        font-weight: 800; font-size: 13px;
+      }
+      .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--muted); }
+      .nav-links a:hover { color: var(--text); }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+        border: 1px solid rgba(148, 163, 184, 0.25); background: var(--elevated); color: var(--text);
+        cursor: pointer; transition: all 0.15s ease;
+      }
+      .btn:hover { background: #182230; border-color: rgba(226, 232, 240, 0.4); }
+      .btn-ice { background: var(--ice); color: #03111c; border-color: var(--ice); }
+      .btn-ice:hover { background: #67d0fb; }
+      .btn-emerald { background: var(--emerald); color: #031a11; border-color: var(--emerald); }
+      .btn-emerald:hover { background: #34d399; }
+      .btn-sm { padding: 6px 12px; font-size: 11.5px; }
+
+      /* Hero */
+      .hero { padding: 54px 0 34px; text-align: center; }
+      .eyebrow {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 5px 13px; border-radius: 999px;
+        background: rgba(56, 189, 248, 0.1); border: 1px solid var(--border-ice);
+        color: var(--ice); font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      }
+      h1 {
+        margin: 18px auto 14px;
+        max-width: 920px;
+        font-size: clamp(30px, 4.8vw, 52px);
+        line-height: 1.09;
+        letter-spacing: -0.03em;
+      }
+      .accent { color: var(--ice); }
+      .lead {
+        margin: 0 auto 24px;
+        max-width: 780px;
+        font-size: 16px;
+        color: #b7c4d4;
+      }
+      .cta-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+      /* Metrics Bar */
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+        margin: 30px 0 34px;
+      }
+      .metric {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 14px 16px;
+        text-align: left;
+      }
+      .metric-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+      .metric-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+      /* Video Stage */
+      .cinema {
+        background: linear-gradient(180deg, rgba(13, 17, 23, 0.98), rgba(9, 13, 18, 0.98));
+        border: 1px solid var(--border-ice);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.08);
+        margin-bottom: 42px;
+      }
+      .cinema-head {
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.015);
+      }
+      .cinema video {
+        width: 100%;
+        display: block;
+        background: #040608;
+        aspect-ratio: 16 / 9;
+      }
+      .chapters {
+        display: flex; flex-wrap: wrap; gap: 7px;
+        padding: 13px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .chapter-btn {
+        padding: 6px 11px; border-radius: 7px;
+        font-size: 11.5px; font-family: var(--mono);
+        background: var(--code); color: var(--muted);
+        border: 1px solid var(--border); cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .chapter-btn:hover, .chapter-btn.active {
+        color: var(--ice); border-color: var(--border-ice); background: rgba(56, 189, 248, 0.1);
+      }
+
+      /* Story Callout */
+      .story {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--ice);
+        border-radius: 12px;
+        padding: 18px 22px;
+        margin-bottom: 38px;
+      }
+
+      /* Pillars Grid */
+      .section-title { font-size: 22px; letter-spacing: -0.02em; margin: 0 0 6px; }
+      .section-sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+      .pillars {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 42px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      .card-tag { font-size: 10.5px; color: var(--ice); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; }
+      .card h3 { margin: 0; font-size: 15.5px; }
+      .card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+      /* Quickstart */
+      .code-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 44px;
+      }
+      pre {
+        margin: 0;
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: var(--code);
+        border: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 12px;
+        color: #cbd5e1;
+        overflow-x: auto;
+        line-height: 1.6;
+      }
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 24px 0 42px;
+        color: var(--dim);
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      @media (max-width: 960px) {
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pillars, .code-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="#">
+          <span class="brand-icon">FL</span>
+          <span>FROSTLOCK</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#demo-video">Live Video</a>
+          <a href="#pillars">6 Pillars</a>
+          <a href="#quickstart">Quickstart</a>
+          <a href="https://github.com/keshavdhingra001/frostlock" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+        <div style="display: flex; gap: 8px;">
+          <a class="btn btn-sm btn-ice" href="#demo-video">Watch Demo</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="eyebrow mono">AWS CEDAR WASM · TAILSCALE TSNET · STEP FUNCTIONS · STRANDS TWIN · 68/68 TESTS</div>
+        <h1>
+          Cryptographic Holiday Code-Freeze &amp; <span class="accent">Ephemeral Break-Glass</span> Plane
+        </h1>
+        <p class="lead">
+          Code and formal AWS Cedar policies decide actions. Autonomous AI agents investigate read-only.
+          Peer-witnessed WireGuard &amp; L4 TCP tunnels physically sever at <span class="mono" style="color: #fca5a5;">00:00.000</span> — protecting engineers' winter holidays without leaving standing backdoors open.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-ice" href="#demo-video">Watch Compressed Live Demo</a>
+          <a class="btn btn-emerald" href="#quickstart">Run Locally in 30s</a>
+          <a class="btn" href="https://github.com/keshavdhingra001/frostlock" target="_blank" rel="noreferrer">Inspect Architecture &amp; CDK</a>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-val mono" style="color: var(--emerald);">68 / 68</div>
+            <div class="metric-lbl">Automated Tests (Local + Go `-race` CI)</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val mono" style="color: var(--ice);">600</div>
+            <div class="metric-lbl">Randomized Formal Cedar Fuzz Proofs</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val mono" style="color: var(--crimson);">00:00.000</div>
+            <div class="metric-lbl">Physical OS TCP RST Severance</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val mono" style="color: var(--amber);">0</div>
+            <div class="metric-lbl">Wildcard IAM Policies (CDK Verified)</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val mono">~$1.15/mo</div>
+            <div class="metric-lbl">Serverless AWS Holiday Standby Cost</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="demo-video" class="cinema">
+        <div class="cinema-head">
+          <div class="mono" style="font-size: 11.5px; color: var(--ice); font-weight: 700;">
+            LIVE UNEDITED CAPTURE · 1280×720 VP9 WEBM (3.09 MB) · ZERO FAKE TIMERS
+          </div>
+          <a class="btn btn-sm" href="./assets/frostlock-demo.webm" download>Download Video (.webm)</a>
+        </div>
+        <video
+          id="frostlock-video"
+          controls
+          playsinline
+          preload="metadata"
+          poster="./assets/frostlock-poster.png"
+        >
+          <source src="./assets/frostlock-demo.webm" type="video/webm" />
+          Your browser does not support HTML5 WebM video.
+          <a href="./assets/frostlock-demo.webm">Download frostlock-demo.webm</a>.
+        </video>
+        <div id="chapter-bar" class="chapters">
+          <button class="chapter-btn active" data-sec="0">01 · Holiday Freeze Topology</button>
+          <button class="chapter-btn" data-sec="6">02 · Cedar Deny + Strands Twin</button>
+          <button class="chapter-btn" data-sec="13">03 · Dual-Custody p99 Cliff</button>
+          <button class="chapter-btn" data-sec="17">04 · L4 TCP Terminal &amp; RST @ 0:00</button>
+          <button class="chapter-btn" data-sec="27">05 · Cedar What-If Regression Lab</button>
+          <button class="chapter-btn" data-sec="35">06 · Replay Diff &amp; 1-Byte Tamper</button>
+        </div>
+      </section>
+
+      <section class="story">
+        <div class="mono" style="font-size: 11px; color: var(--ice); letter-spacing: 0.08em; margin-bottom: 5px;">
+          THE CHRISTMAS EVE SCENARIO
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #cbd5e1;">
+          It's December 24 at 11:08 UTC. 80% of engineers are off-grid for winter holidays—including checkout owner
+          <strong>Maya Lin</strong>, skiing in Hokkaido under strict Holiday Do-Not-Disturb. A runaway promo campaign saturates a shared Redis cluster beneath frozen checkout.
+          An autonomous AI agent attempts an unreviewed deploy, and a panicked responder eyes flushing Redis.
+          <strong>FROSTLOCK</strong> hard-denies both via AWS Cedar, proves via our read-only Python Strands twin that shedding
+          <span class="mono">promo-engine</span> safely drops checkout p99 from <span class="mono">245ms → 74ms</span>, enforces a live peer witness signature via Step Functions
+          <span class="mono">waitForTaskToken</span>, severs the ephemeral L4 TCP socket at <span class="mono">00:00.000</span>, and delivers Maya a tamper-proof
+          <strong>Return-from-Vacation Replay Diff</strong> in January.
+        </p>
+      </section>
+
+      <section id="pillars">
+        <h2 class="section-title">Six Deterministic Engineering Pillars</h2>
+        <p class="section-sub">Built to fail closed across policy, network, AI reasoning, workflow custody, infrastructure, and offline audit.</p>
+        <div class="pillars">
+          <article class="card">
+            <span class="card-tag mono">01 · AWS Cedar WASM</span>
+            <h3>Fail-Closed Policy &amp; What-If Diff Lab</h3>
+            <p>Strict schema validation (<span class="mono">.cedarschema</span>), 26 vectors, 600 randomized property proofs, and a live sandbox catching unsafe policy regressions across all 24 invariants in ~220ms.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag mono">02 · Go tsnet + L4 TCP Proxy</span>
+            <h3>Exact-ms Physical Socket Severance</h3>
+            <p>Embedded Go Tailscale <span class="mono">tsnet</span> microservice (CI `-race` verified) plus local L4 raw TCP tunnels sending real OS <span class="mono">TCP RST</span> at <span class="mono">00:00.000</span> and blocking post-expiry traffic with 401.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag mono">03 · Strands Agents + Twin</span>
+            <h3>Read-Only Blast-Radius &amp; Prompt Immunity</h3>
+            <p>Python 3.12 dependency + CloudTrail + handoff twin wired for Bedrock Nova with prompt-injection red-team tests proving poisoned handoffs cannot coerce mutations.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag mono">04 · Step Functions Saga</span>
+            <h3>Dual-Custody &amp; Holiday DND Protection</h3>
+            <p>Canonical <span class="mono">waitForTaskToken</span> ASL enforcing Tier 0 auto-read, Tier 1 peer witness + exact consent phrase, and Tier 2 dual-witness <span class="mono">SEV-1</span> Holiday DND escalation.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag mono">05 · MCP Guardrail + CLI</span>
+            <h3>AI Tool Gate &amp; CI/CD Freeze Gate</h3>
+            <p>Stdio JSON-RPC 2.0 MCP server blocking autonomous agent mutations + <span class="mono">ci-gate</span> blocking frozen deploys (exit 2) + offline Ed25519 <span class="mono">verify-bundle</span> CLI.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag mono">06 · AWS CDK v2</span>
+            <h3>Self-Contained Cold-Start Lambda Bundle</h3>
+            <p>10 <span class="mono">arm64</span> Lambdas with real AWS SDK v3 + bundled Cedar WASM, rotation-enabled KMS, PITR + <span class="mono">DeletionProtection</span> DynamoDB, <span class="mono">AWS_IAM</span> routes, and 13 security assertions.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="quickstart">
+        <h2 class="section-title">Run &amp; Verify Locally in 30 Seconds</h2>
+        <p class="section-sub">Zero AWS account or Tailscale key required to run the full engine, 66 local tests, and instant judge auto-replay.</p>
+        <div class="code-grid">
+          <div class="card">
+            <span class="card-tag mono">Local Control Plane &amp; Proof Gate</span>
+            <pre>npm run prove   # 66 tests + 600 Cedar fuzz trials + CDK bundle
+npm run local   # Starts live UI, API, L4 TCP &amp; HTTP proxy
+
+# Instant zero-login judge auto-replay:
+http://127.0.0.1:4310/demo?replay=nye-surge-2026</pre>
+          </div>
+          <div class="card">
+            <span class="card-tag mono">MCP Guardrail Server &amp; Offline Audit CLI</span>
+            <pre>npm run mcp     # Cedar-governed stdio MCP server
+
+# Block unauthorized frozen deploys in CI (exits 2 on DENY):
+node cli/frostlock.mjs ci-gate --service checkout-ledger --action DeployRelease
+
+# Verify exported Ed25519 compliance bundle 100% offline:
+node cli/frostlock.mjs verify-bundle frostlock-audit-bundle-maya.json</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <span>FROSTLOCK — Cryptographic Holiday Code-Freeze &amp; Ephemeral Break-Glass Plane</span>
+      <span class="mono">Built for WeMakeDevs × AWS Winter Hacks 2026 · Code &amp; Cedar Decide</span>
+    </footer>
+
+    <script>
+      const video = document.getElementById('frostlock-video');
+      const bar = document.getElementById('chapter-bar');
+
+      function wireButtons() {
+        const btns = [...bar.querySelectorAll('.chapter-btn')];
+        btns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sec = Number(btn.dataset.sec || 0);
+            video.currentTime = sec;
+            video.play().catch(() => {});
+            btns.forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+          });
+        });
+      }
+
+      fetch('./assets/chapters.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((chapters) => {
+          if (Array.isArray(chapters) && chapters.length > 0) {
+            bar.innerHTML = chapters
+              .map(
+                (c, i) =>
+                  `<button class="chapter-btn ${i === 0 ? 'active' : ''}" data-sec="${c.seconds}">0${i + 1} · ${c.label} (${c.seconds}s)</button>`,
+              )
+              .join('');
+          }
+          wireButtons();
+        })
+        .catch(wireButtons);
+    </script>
+  </body>
+</html>

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, FileCode2, GitBranch, History, PlayCircle, Shield } from 'lucide-react';
+import { Activity, FileCode2, Film, GitBranch, History, PlayCircle, Shield } from 'lucide-react';
 import { api } from './api';
 import { CommandPlane } from './pages/CommandPlane';
 import { DemoPage } from './pages/DemoPage';
+import { LandingPage } from './pages/LandingPage';
 import { PoliciesPage } from './pages/PoliciesPage';
 import { ReplayPage } from './pages/ReplayPage';
 import { SagaPage } from './pages/SagaPage';
 import type { ControlPlaneState, ProbeEvent, TerminalEvent } from './types';
 
 const ROUTES = [
+  { path: '/landing', label: 'Overview', icon: Film },
   { path: '/', label: 'Command Plane', icon: Activity },
   { path: '/demo', label: '90s Live Demo', icon: PlayCircle },
   { path: '/policies', label: 'Cedar Inspector', icon: FileCode2 },
@@ -191,6 +193,8 @@ export function App() {
               Connecting to FROSTLOCK Control Plane (/api/state)…
             </div>
           </div>
+        ) : route === '/landing' ? (
+          <LandingPage onNavigate={navigate} />
         ) : route === '/demo' ? (
           <DemoPage
             state={state}

@@ -1,7 +1,6 @@
 {
-  "app": "npx ts-node --prefer-ts-exts bin/frostlock.ts",
+  "app": "node dist/bin/frostlock.js",
   "context": {
-    "@aws-cdk/core:enableStackNameDuplicates": false,
     "@aws-cdk/aws-iam:minimizePolicies": true
   }
 }

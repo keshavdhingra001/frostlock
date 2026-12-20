@@ -10,6 +10,20 @@ It's Christmas Eve. 80% of engineers are off-grid on winter holiday—including 
 
 ---
 
+## Live Demo Walkthrough (3.09 MB Compressed 720p VP9 Capture)
+
+> **Product Landing Page & Chaptered Video Player:** [docs/index.html](docs/index.html) (standalone static page) · or visit `http://127.0.0.1:4310/landing` when running locally.
+
+<video src="https://raw.githubusercontent.com/keshavdhingra001/frostlock/main/docs/assets/frostlock-demo.webm" poster="docs/assets/frostlock-poster.png" controls muted playsinline width="100%"></video>
+
+[![FROSTLOCK Live Command Plane — Click to Watch / Download Compressed Demo Video (3.09 MB WebM)](docs/assets/frostlock-poster.png)](docs/assets/frostlock-demo.webm)
+
+| Physical TCP RST Severance (`00:00.000` + `401`) | Live Cedar What-If Regression Lab (`23/24 BLOCKED`) | Return-from-Vacation Replay & Signed Bundle |
+| :---: | :---: | :---: |
+| ![Exact-ms TCP RST Severance](docs/assets/shot-severance.png) | ![Cedar What-If Policy Lab](docs/assets/shot-policylab.png) | ![Return-from-Vacation Replay Diff](docs/assets/shot-replay.png) |
+
+---
+
 ## Try It Locally in 30 Seconds (Zero Cloud Accounts Required)
 
 ```bash
@@ -18,8 +32,13 @@ npm run prove
 
 # Launch FROSTLOCK locally (Control Plane + isolated targets + L4 TCP/HTTP proxy + React UI)
 npm run local
+
+# Synthesize or deploy production AWS CDK v2 CloudFormation stack (requires AWS credentials for deploy)
+npm run synth
+npm run deploy:aws
 ```
 
+- **Landing Page & Chaptered Video Player:** `http://127.0.0.1:4310/landing` (and standalone [docs/index.html](docs/index.html))
 - **Instant Judge Auto-Replay (Zero Login):** `http://127.0.0.1:4310/demo?replay=nye-surge-2026`
 - **Command Plane (Multi-Preset Topology + Live L4 Terminal + DND Roster):** `http://127.0.0.1:4310`
 - **Formal Cedar Inspector + What-If Policy Regression Lab:** `http://127.0.0.1:4310/policies`

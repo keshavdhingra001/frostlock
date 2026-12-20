@@ -16,6 +16,7 @@
     "test:control": "npm --prefix control-plane test",
     "test:mcp": "node --test mcp-server/test/mcp-and-cli.test.mjs",
     "test:infra": "npm --prefix infra test",
-    "synth": "npm --prefix infra run synth"
+    "synth": "npm --prefix infra run synth",
+    "deploy:aws": "node scripts/deploy-aws.mjs"
   }
 }

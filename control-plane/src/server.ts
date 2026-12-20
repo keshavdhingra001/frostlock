@@ -48,6 +48,15 @@ const WEB_DIST_DIR = path.resolve(
   'dist',
 );
 
+const DOCS_ASSETS_DIR = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  'docs',
+  'assets',
+);
+
 const SAGA_ASL_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -76,6 +85,8 @@ const MIME_TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.json': 'application/json; charset=utf-8',
   '.woff2': 'font/woff2',
 };
@@ -1114,16 +1125,44 @@ export async function startFrostlockServer(options?: {
         return;
       }
 
-      // Serve static built UI when web/dist exists
+      // Serve static built UI & shared docs/assets (including compressed WebM demo with HTTP 206 Range seeking)
       if (req.method === 'GET' && !url.pathname.startsWith('/api/')) {
         const safePath = path.normalize(url.pathname).replace(/^(\.\.(\/|\\|$))+/, '');
         let filePath = path.join(WEB_DIST_DIR, safePath === '/' ? 'index.html' : safePath);
+        if (url.pathname.startsWith('/assets/') && !fs.existsSync(filePath)) {
+          const docAssetCandidate = path.join(DOCS_ASSETS_DIR, path.basename(url.pathname));
+          if (fs.existsSync(docAssetCandidate)) {
+            filePath = docAssetCandidate;
+          }
+        }
         if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
           filePath = path.join(WEB_DIST_DIR, 'index.html');
         }
         if (fs.existsSync(filePath)) {
           const ext = path.extname(filePath);
-          res.writeHead(200, { 'content-type': MIME_TYPES[ext] ?? 'application/octet-stream' });
+          const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
+          const stat = fs.statSync(filePath);
+          const range = req.headers.range;
+          if (range && (ext === '.mp4' || ext === '.webm')) {
+            const match = range.match(/bytes=(\d+)-(\d*)/);
+            if (match) {
+              const start = Number(match[1]);
+              const end = match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+              res.writeHead(206, {
+                'content-type': contentType,
+                'accept-ranges': 'bytes',
+                'content-range': `bytes ${start}-${end}/${stat.size}`,
+                'content-length': end - start + 1,
+              });
+              fs.createReadStream(filePath, { start, end }).pipe(res);
+              return;
+            }
+          }
+          res.writeHead(200, {
+            'content-type': contentType,
+            'accept-ranges': 'bytes',
+            'content-length': stat.size,
+          });
           fs.createReadStream(filePath).pipe(res);
           return;
         }

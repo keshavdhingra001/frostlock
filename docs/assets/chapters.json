@@ -1,0 +1,32 @@
+[
+  {
+    "id": "scene-1-topology",
+    "label": "Holiday Freeze Topology & Multi-Preset Switch",
+    "seconds": 1.9
+  },
+  {
+    "id": "scene-2-cedar-twin",
+    "label": "AWS Cedar Hard-Deny & Python Strands Blast-Radius Twin",
+    "seconds": 7.2
+  },
+  {
+    "id": "scene-3-dual-custody",
+    "label": "Dual-Custody Peer Witness & Checkout p99 Cliff (245ms -> 74ms)",
+    "seconds": 14.5
+  },
+  {
+    "id": "scene-4-tcp-rst",
+    "label": "L4 Break-Glass Terminal & Physical TCP RST at 00:00.000",
+    "seconds": 18.1
+  },
+  {
+    "id": "scene-5-policy-lab",
+    "label": "Live Cedar Rule Highlighter & What-If Regression Lab",
+    "seconds": 27.9
+  },
+  {
+    "id": "scene-6-replay-diff",
+    "label": "Return-from-Vacation Replay Diff & Signed Compliance Bundle",
+    "seconds": 35
+  }
+]
