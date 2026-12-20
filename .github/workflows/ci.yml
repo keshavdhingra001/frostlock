@@ -1,0 +1,70 @@
+name: FROSTLOCK Verification Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  prove-node-python-cdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install control-plane dependencies
+        run: npm --prefix control-plane ci || npm --prefix control-plane install
+
+      - name: Install infra dependencies
+        run: npm --prefix infra ci || npm --prefix infra install
+
+      - name: Install web dependencies
+        run: npm --prefix web ci || npm --prefix web install
+
+      - name: Run Python Strands twin & handoff tests
+        env:
+          PYTHONPATH: agent
+        run: python3 -m unittest discover -s agent/tests -v
+
+      - name: Run control-plane tests (Cedar WASM + 600 fuzz trials, crypto ledger, exact-ms severance, persistence, saga, E2E)
+        run: npm --prefix control-plane test
+
+      - name: Run MCP Guardrail Server & CI/CD Freeze Gate CLI tests
+        run: node --test mcp-server/test/mcp-and-cli.test.mjs
+
+      - name: Verify live CI/CD holiday freeze gate blocks unauthorized checkout deploy
+        run: |
+          if node cli/frostlock.mjs ci-gate --service checkout-ledger --action DeployRelease --actor alice; then
+            echo "ERROR: Freeze gate failed to block DeployRelease!"
+            exit 1
+          fi
+
+      - name: Run AWS CDK security & IAM assertion tests
+        run: npm --prefix infra test
+
+      - name: Build production web UI
+        run: npm --prefix web run build
+
+  prove-go-proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Test Go break-glass proxy (local build tag, race detector)
+        working-directory: proxy
+        run: go test -race -v ./...
+
+      - name: Verify Go proxy builds cleanly (default local mode)
+        working-directory: proxy
+        run: go build -o /tmp/frostlock-proxy ./cmd/frostlock-proxy
