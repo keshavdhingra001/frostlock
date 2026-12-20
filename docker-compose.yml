@@ -1,0 +1,31 @@
+services:
+  frostlock-control-plane:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "node control-plane/dist/src/server.js"
+    environment:
+      PORT: "4310"
+      PROXY_PORT: "4311"
+      TS_AUTHKEY: "${TS_AUTHKEY:-}"
+      BEDROCK_ENABLED: "${BEDROCK_ENABLED:-false}"
+      FROSTLOCK_BEDROCK_MODEL_ID: "${FROSTLOCK_BEDROCK_MODEL_ID:-us.amazon.nova-pro-v1:0}"
+    ports:
+      - "127.0.0.1:4310:4310"
+      - "127.0.0.1:4311:4311"
+    volumes:
+      - .:/app:ro
+
+  frostlock-go-proxy:
+    build:
+      context: ./proxy
+      args:
+        BUILD_TAGS: "${FROSTLOCK_GO_BUILD_TAGS:-}"
+    environment:
+      FROSTLOCK_LISTEN_ADDR: "0.0.0.0:8443"
+      FROSTLOCK_TS_HOSTNAME: "frostlock-breakglass-proxy"
+      TS_AUTHKEY: "${TS_AUTHKEY:-}"
+      FROSTLOCK_LEASE_PUBKEY_PEM: "${FROSTLOCK_LEASE_PUBKEY_PEM:-}"
+    ports:
+      - "127.0.0.1:8443:8443"
+    profiles:
+      - go-proxy
