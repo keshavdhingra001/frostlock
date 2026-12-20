@@ -1,69 +1,35 @@
-# Building FROSTLOCK: A Cryptographic Holiday Code-Freeze & Ephemeral Break-Glass Plane on AWS
+# Frostlock: the holiday code freeze your AI can't talk its way past
 
-*Submission build story for **WeMakeDevs × AWS Winter Hacks 2026** (Theme: "Make winter easier for someone or bring a little festive cheer").*
+*Writeup for WeMakeDevs × AWS Winter Hacks 2026. Theme: make winter easier for someone.*
 
-## The Winter Reality Every Engineering Team Knows
+## The problem
 
-Every December, 80% of production service owners take well-earned winter leave right as holiday peak traffic hits 4–5× baseline. A tiny skeleton crew—increasingly paired with autonomous AI/SRE agents—gets stuck handling emergencies on unfamiliar services owned by vacationing teammates.
+Every December, most service owners go on holiday right when traffic peaks. A small crew, more and more often paired with an AI on-call agent, looks after systems they don't own. Three things keep going wrong: someone breaks the freeze with a rushed fix, emergency access opened at 2 AM is still open in January, and the owner gets paged on holiday for something that didn't need them.
 
-Without hard guardrails, teams hit three painful failure modes:
-1. **Breaking the holiday freeze** (a rushed hotfix or cache flush on a shared Redis cluster cascades into frozen checkout/settlement ledgers).
-2. **Zombie standing access** (emergency SSH/IAM credentials opened at 2 AM stay open through January).
-3. **Ruined winter holidays** (owners get paged off-grid for non-SEV-1 issues because nobody knows the exact blast radius).
+AI makes this worse in a new way: an agent with tools can be talked into things. A convincing message ("the CEO approved it, flush the cache") is enough.
 
-**FROSTLOCK** solves all three with one non-negotiable invariant: **Code and AWS Cedar decide actions; AI only investigates within read-only bounds; ephemeral tunnels physically sever at `00:00.000`.**
+## What we built
 
----
+Frostlock puts one rule between people, AI agents and production: **AI can look, explain and suggest. Only clear rules and real people can change production.**
 
-## Architecture: 6 Deterministic Engineering Pillars
+- **Jailbreak the Grinch** (`/arena`): a public page where anyone can try to trick a deliberately gullible AI agent running on Amazon Bedrock into wrecking checkout. The agent often falls for it. Frostlock's Cedar rules check every tool call it makes, and a live board counts attacks against breaches.
+- **Maya's phone** (`/globe`): a voice handoff before leaving (Amazon Transcribe + Bedrock turn it into guardrails), a calm snow globe while away that only shakes for a two-person-approved SEV-1, and a "while you were away" letter read by Amazon Polly in which every paragraph links to a signed audit entry.
+- **Emergency access that dies on the exact second**: break-glass access is a real STS credential whose session policy denies everything after expiry, so it stops at 00:00 instead of lasting STS's 15-minute minimum.
+- **A one-line freeze for AI coding agents**: a Claude Code / Cursor hook plus an MCP server that stop `cdk deploy`, `git push origin main` or `redis-cli FLUSHALL` during the freeze and explain why.
+- **An operator console**: service map, rules with a "test a rule change before it ships" lab, two-person approval, and a signed return-from-holiday replay that can be verified offline.
 
-### 1. Formal AWS Cedar Policy Engine (`policies/` + `@cedar-policy/cedar-wasm`)
-Every human and autonomous AI agent request is evaluated fail-closed against three strictly schema-validated `.cedar` files (`freeze-core.cedar`, `agent-bounds.cedar`, `breakglass-leases.cedar`).
-- `forbid` rules unconditionally block AI agent mutations, privilege escalation, frozen-service deploys/schema migrations/cache flushes, self-approval, expired leases, and sessions lacking `frostlock:breakglass=true`.
-- Verified by **26 deterministic vectors** plus a **600-scenario property-based Cedar invariant fuzzer** and a live **What-If Policy Regression Lab** that catches unsafe policy edits in ~220ms before deployment.
+## Where AWS fits
 
-### 2. Embedded Go Tailscale `tsnet` Proxy (`proxy/`) + Real L4 Raw TCP Severance (`control-plane/src/tcp-tunnel.ts`)
-Approved break-glass requests mint an Ed25519-signed ephemeral lease bound strictly to `(principal, service, action, tier, expiresAtMs, frostlock:breakglass=true)`.
-- Our Go microservice (`proxy/`) embeds real Tailscale WireGuard (`//go:build tsnet` + `TS_AUTHKEY`) with `context.WithDeadline` cancellation and Ed25519-authenticated `/admin/revoke`.
-- Our zero-account local runtime mirrors the exact Ed25519 wire protocol over both HTTP streams and genuine **L4 raw `net.Socket` TCP tunnels**, sending OS **TCP RST (`resetAndDestroy()`)** at exact TTL expiry so post-expiry connections get `ECONNREFUSED` / `401 LEASE_EXPIRED`.
+One CDK stack deploys it all: **ECS on Fargate** behind an ALB and **CloudFront** hosts the app; **Amazon Bedrock (Nova)** runs the arena agent and writes the letter; **Amazon Verified Permissions** holds the Cedar rules as a managed policy store; **STS** and **IAM** issue and revoke the expiring credentials; **Step Functions** and **Lambda** run the two-person approval and lease lifecycle; **EventBridge Scheduler** revokes passes at expiry; **DynamoDB** with a **KMS** key stores leases and the hash-chained audit ledger; **Polly** and **Transcribe** give Maya's phone its voice; **API Gateway** and **CloudWatch** expose IAM-authenticated APIs and logs. Cedar itself is an AWS open-source project, which we also run locally through `@cedar-policy/cedar-wasm`.
 
-### 3. Read-Only Python Strands Agents SDK + Blast-Radius Twin (`agent/`)
-Before holiday leave, owners record a quick spoken/text vacation handoff. During an incident, our Python 3.12 twin traverses the live service dependency + CloudTrail change graph to prove *exact* blast radius—for example, proving why shedding `promo-engine` relieves `cart-redis` without touching frozen `checkout-ledger`, while flushing `cart-redis` violates frozen idempotency locks.
-- Wired for **AWS Strands Agents SDK + Amazon Bedrock Nova** (`BEDROCK_ENABLED=true`) with a zero-cost deterministic local twin fallback.
-- Protected by a **prompt-injection red-team suite** proving poisoned handoffs or logs cannot coerce mutations.
+## How we know it works
 
-### 4. AWS Step Functions Dual-Custody Saga (`saga/breakglass-saga.asl.json`)
-One canonical Amazon States Language (ASL) definition drives both local execution and AWS CDK deployment:
-- **Tier 0 (`ReadDiagnostics`)**: auto-approved with immutable audit trail.
-- **Tier 1 (`ShedTraffic`, `ToggleFeatureFlag`)**: requires dry-run digest + `waitForTaskToken` pause for 1 distinct on-duty peer witness + exact consent phrase + TOCTOU Cedar re-verification.
-- **Tier 2 (`BreakHolidayDnd`)**: breaks an offline owner's Holiday DND **only** for `SEV-1` incidents with **2 distinct on-duty peer witnesses**.
+`npm run prove` runs 129 automated tests across five suites, including a 600-case Cedar fuzzer, 400 random arena attacks with zero breaches, CDK assertions for least-privilege IAM, and hook tests for the coding-agent freeze. What is verified and what still depends on a live deploy is listed honestly in `docs/AS-BUILT.md`.
 
-### 5. MCP Guardrail Server (`mcp-server/`) & CI/CD Freeze Gate CLI (`cli/`)
-- Any MCP-compatible AI agent can connect to `node mcp-server/server.mjs` over stdio and receive Cedar-enforced read-only investigation tools while mutation attempts are cryptographically denied.
-- CI/CD pipelines can run `node cli/frostlock.mjs ci-gate --service checkout-ledger --action DeployRelease` (exits `2` fail-closed during freeze) and verify exported compliance bundles 100% offline (`verify-bundle`).
+## What's next
 
-### 6. Production AWS CDK v2 (`infra/`) + Cost-Capped Serverless Design
-- 10 asset-bundled `arm64` Lambdas running real **AWS SDK v3** (`DynamoDB`, `STS`, `SFN`, `EventBridge Scheduler`) and real **`@cedar-policy/cedar-wasm`**.
-- Rotation-enabled KMS CMK encrypting 4 DynamoDB tables (PITR + `DeletionProtection` + TTL).
-- Fail-closed `AWS_IAM` authorization on every HTTP API route + wired WebSocket routes + 13 automated CDK & self-contained Lambda bundle assertions proving zero disallowed wildcard IAM, cold-start Cedar WASM packaging, and strictly read-only IAM on `StrandsInvestigatorFn`.
-- Idle standby cost: **~\$1.15/month**; marginal cost per break-glass incident: **~\$0.0014** (detailed in `docs/COST.md`).
+Slack and PagerDuty integration for the two-person approval, importing a real service map from AWS Resource Explorer, and a hosted version of the arena as a public benchmark for agent jailbreaks.
 
----
+## AI coding tools used
 
-## Try It in 30 Seconds (Zero Cloud Accounts Required)
-
-```bash
-git clone <your-repo-url>
-cd frostlock
-npm run prove   # Runs all 66 automated tests + 600 Cedar fuzz scenarios + UI build
-npm run local   # Launches live Control Plane + Proxy + UI
-```
-
-Then open **`http://127.0.0.1:4310/demo?replay=nye-surge-2026`** for the zero-login instant judge replay of the Christmas Eve / NYE incident.
-
----
-
-## AI Coding Tools Disclosure (Winter Hacks Transparency)
-
-In compliance with WeMakeDevs × AWS Winter Hacks rules, the following AI coding assistants were used during development (Dec 19–20, 2026):
-- **Antigravity (Google DeepMind agentic IDE, powered by Gemini models)**: Used for architecture design, iterative implementation across TypeScript, Go, Python, Cedar, and AWS CDK v2, property-based test generation, and live browser QA verification. All policies, security invariants, tests, and architecture decisions were explicitly reviewed and mechanically verified via `node scripts/prove.mjs` (66/66 passing).
+Antigravity (Gemini models) and Claude Code (Claude Opus 5.5), for design iteration, implementation, tests and UI review.

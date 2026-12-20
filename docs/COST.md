@@ -1,6 +1,30 @@
-# FROSTLOCK AWS Cost & Throttling Cap Model (`us-west-2`)
+# FROSTLOCK AWS Cost & Throttling Cap Model (`us-east-1`)
 
 > **Design goal:** A holiday code-freeze plane must cost near-zero during normal standby months, scale predictably under peak Dec 24–Jan 2 traffic, and enforce hard ceiling caps so a runaway incident or AI prompt loop can never cause a surprise cloud bill.
+
+## 0. What `npm run deploy:aws` Actually Costs (hosted demo stack, `us-east-1`)
+
+The deployed stack runs the full control plane on **ECS Fargate (arm64) + ALB + CloudFront**, plus the serverless break-glass plane below. Always-on items dominate; everything per-request is effectively free at demo volume.
+
+| Item | Unit price (us-east-1, on-demand) | Per day | Per 30 days |
+| :--- | :--- | ---: | ---: |
+| Fargate task, arm64, 0.5 vCPU / 1 GiB, 1 task | $0.03238 / vCPU-h + $0.00356 / GB-h | $0.48 | $14.30 |
+| Application Load Balancer (1 ALB, ~0 LCU) | $0.0225 / h + LCU | $0.56 | $16.90 |
+| Public IPv4 addresses (2 ALB + 1 task) | $0.005 / IP-h | $0.36 | $10.80 |
+| CloudFront (HTTPS/WSS front door) | always-free tier: 1 TB + 10M requests / mo | $0.00 | $0.00 |
+| KMS CMK (rotation on) | $1 / key-month | $0.03 | $1.00 |
+| DynamoDB ×5 on-demand + PITR, Lambda ×10, Step Functions, EventBridge Scheduler, API Gateway | per request (free tier covers demo volume) | < $0.01 | < $0.25 |
+| Amazon Verified Permissions | $5 per 1M `IsAuthorized` calls | < $0.01 | < $0.05 |
+| Amazon Bedrock, Nova Pro | $0.0008 / 1K input, $0.0032 / 1K output tokens | ~$0.05 (≈50 investigations) | usage-based |
+| Polly / Transcribe streaming (if used) | $4 / 1M chars; $0.024 / min | ~$0.02 | usage-based |
+| CloudWatch Logs (`/frostlock/control-plane`, 7-day retention) + 1 alarm | $0.50 / GB + $0.10 / alarm | ~$0.01 | ~$0.35 |
+| ECR image (CDK bootstrap repo, ~250 MB) | $0.10 / GB-month | — | $0.03 |
+| **Total** | | **≈ $1.50 / day** | **≈ $44 / month** |
+
+- **Film the demo, then tear down:** `npm run deploy:aws -- --destroy` deletes every resource in demo mode (default). A 2-day hackathon window costs about **$3**, which new-account credits cover.
+- **Cheaper still:** `--no-cloudfront` changes nothing material. The real lever is the ALB + public IPv4 (~$0.92/day). For a long-lived install, move to one shared ALB or App Runner.
+- **Production mode** (`--retain`): ledger tables keep `DeletionProtection` and `RETAIN`, and the KMS key is retained. `cdk destroy` then leaves about $1.05/month (KMS key + PITR on near-empty tables) until you delete them yourself.
+- **Real expiring credentials:** each `watch-expiry` run is 1 `sts:AssumeRole` (free) plus ~140 `dynamodb:DescribeTable` calls (control-plane API, free).
 
 ## 1. Monthly Unit-Cost Model (Serverless-Only Control Plane)
 

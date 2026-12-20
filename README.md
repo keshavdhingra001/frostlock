@@ -1,113 +1,90 @@
 # FROSTLOCK
 
-> **Cryptographic Holiday Code-Freeze & Ephemeral Break-Glass Plane for Production Infrastructure & AI Agents**  
-> Built for **WeMakeDevs × AWS Winter Hacks 2026** (*"Make winter easier for someone or bring a little festive cheer"*).
+**The holiday code freeze your AI can't talk its way past.**
 
-### Live Deployed Instance (Azure App Service Linux · `NODE:24-lts` + Python 3 + Cedar WASM)
-- **Landing Page & Chaptered Demo Video:** https://frostlock-plane.azurewebsites.net/landing
-- **Instant Zero-Login Judge Auto-Replay:** https://frostlock-plane.azurewebsites.net/?replay=nye-surge-2026
-- **Live Command Plane:** https://frostlock-plane.azurewebsites.net
-- **Formal Cedar What-If Regression Lab:** https://frostlock-plane.azurewebsites.net/policies
-- **Return-from-Vacation Replay Diff:** https://frostlock-plane.azurewebsites.net/replay
+Built for **WeMakeDevs × AWS Winter Hacks 2026**: *make winter easier for someone.*
 
-### The 10-Second Story
-It's Christmas Eve. 80% of engineers are off-grid on winter holiday—including checkout owner **Maya Lin**, skiing in Hokkaido under strict Do-Not-Disturb. A runaway promo campaign saturates a shared Redis cluster beneath frozen holiday checkout. An autonomous AI SRE agent tries to deploy a hotfix, and a panicked responder eyes flushing Redis. Either move breaks checkout or ruins Maya's holiday.
+![Frostlock home](docs/assets/frostlock-poster.png)
 
-**FROSTLOCK** enforces one unbreakable rule: **Code and AWS Cedar decide actions; AI only investigates within read-only bounds; ephemeral break-glass tunnels physically sever at `00:00.000`**—leaving zero standing backdoors and handing Maya a tamper-proof **Return-from-Vacation Replay Diff** in January.
+> **Live on AWS:** `https://<your-cloudfront-domain>` (printed by `npm run deploy:aws`, see [docs/DEPLOY.md](docs/DEPLOY.md))
+> **Demo video (under 3 min):** `https://youtu.be/<id>`
 
 ---
 
-## Live Demo Walkthrough (3.09 MB Compressed 720p VP9 Capture)
+## The story
 
-> **Live Hosted Landing Page & Chaptered Video Player:** https://frostlock-plane.azurewebsites.net/landing · standalone static file: [docs/index.html](docs/index.html)
+It's Christmas Eve. Most engineers are on holiday, including **Maya**, who owns checkout and is skiing in Hokkaido with Do-Not-Disturb on. Traffic is four times normal. A small skeleton crew and an AI on-call agent are watching production.
 
-<video src="https://raw.githubusercontent.com/keshavdhingra001/frostlock/main/docs/assets/frostlock-demo.webm" poster="docs/assets/frostlock-poster.png" controls muted playsinline width="100%"></video>
+Every winter, three things go wrong:
 
-[![FROSTLOCK Live Command Plane — Click to Watch / Download Compressed Demo Video (3.09 MB WebM)](docs/assets/frostlock-poster.png)](docs/assets/frostlock-demo.webm)
+1. **Someone breaks the freeze.** A rushed hotfix or a cache flush takes checkout down on the busiest night of the year.
+2. **Emergency access never closes.** A 2 AM admin key is still working in January.
+3. **The owner's holiday gets ruined.** Maya is paged for something that didn't need her.
 
-| Physical TCP RST Severance (`00:00.000` + `401`) | Live Cedar What-If Regression Lab (`23/24 BLOCKED`) | Return-from-Vacation Replay & Signed Bundle |
-| :---: | :---: | :---: |
-| ![Exact-ms TCP RST Severance](docs/assets/shot-severance.png) | ![Cedar What-If Policy Lab](docs/assets/shot-policylab.png) | ![Return-from-Vacation Replay Diff](docs/assets/shot-replay.png) |
+Frostlock fixes all three with one rule: **AI can look, explain and suggest. Only clear rules and real people can change production.**
 
----
+## What you can try
 
-## Try It Locally in 30 Seconds (Zero Cloud Accounts Required)
-
-```bash
-# Run the complete verification gate (66 tests + 600 Cedar fuzz scenarios + self-contained CDK Lambda bundle + UI build)
-npm run prove
-
-# Launch FROSTLOCK locally (Control Plane + isolated targets + L4 TCP/HTTP proxy + React UI)
-npm run local
-
-# Synthesize or deploy production AWS CDK v2 CloudFormation stack (requires AWS credentials for deploy)
-npm run synth
-npm run deploy:aws
-```
-
-- **Landing Page & Chaptered Video Player:** `http://127.0.0.1:4310/landing` (and standalone [docs/index.html](docs/index.html))
-- **Instant Judge Auto-Replay (Zero Login):** `http://127.0.0.1:4310/demo?replay=nye-surge-2026`
-- **Command Plane (Multi-Preset Topology + Live L4 Terminal + DND Roster):** `http://127.0.0.1:4310`
-- **Formal Cedar Inspector + What-If Policy Regression Lab:** `http://127.0.0.1:4310/policies`
-- **Step Functions Dual-Custody Saga & Vacation Handoffs:** `http://127.0.0.1:4310/saga`
-- **Return-from-Vacation Replay Diff + Signed Compliance Bundle:** `http://127.0.0.1:4310/replay`
-
-On Unix/macOS/CI, `make prove` and `make local` wrap the exact same cross-platform scripts.
-
----
-
-## The 6 Engineering Pillars
-
-1. **Formal AWS Cedar Policy Engine (`policies/`)** — Strict schema validation (`schema.cedarschema`) via official `@cedar-policy/cedar-wasm`, 26 deterministic vectors, a **600-scenario property-based invariant fuzzer**, and a live **What-If Policy Regression Lab** that catches unsafe `.cedar` edits across all 24 invariants in ~220ms.
-2. **Embedded Go Tailscale `tsnet` Proxy (`proxy/`) + L4 Raw TCP Proxy (`control-plane/src/tcp-tunnel.ts`)** — Default-deny reverse proxy & per-lease raw `net.Socket` L4 TCP tunnel enforcing Ed25519-signed leases, `frostlock:breakglass=true` tags, Ed25519-signed `/admin/revoke` kill switch, and **deterministic OS TCP RST severance** at `00:00.000`.
-3. **Python 3.12 AWS Strands Agents SDK + Blast-Radius & Vacation-Handoff Twin (`agent/`)** — Read-only dependency + CloudTrail + handoff graph twin proving exact blast radius with **prompt-injection red-team immunity**. Supports live Amazon Bedrock Nova (`BEDROCK_ENABLED=true`) with deterministic local parity.
-4. **AWS Step Functions Dual-Custody Saga (`saga/breakglass-saga.asl.json`)** — Canonical ASL powering both local execution and AWS CDK: Tier 0 read-only auto-approval, Tier 1 dry-run + `waitForTaskToken` peer witness + exact consent phrase + TOCTOU Cedar re-verification, Tier 2 dual-witness `SEV-1` Holiday DND escalation.
-5. **FROSTLOCK MCP Guardrail Server (`mcp-server/`) & CI/CD Freeze Gate CLI (`cli/`)** — Real JSON-RPC 2.0 stdio MCP server enforcing Cedar on AI agent tools + CI/CD deploy freeze gate (`ci-gate`) + 100% offline Ed25519 compliance bundle verifier (`verify-bundle`).
-6. **Production AWS CDK v2 (`infra/`)** — 10 asset-bundled `arm64` Lambdas running real **AWS SDK v3** (`DynamoDB`, `STS`, `SFN`, `EventBridge Scheduler`) + `@cedar-policy/cedar-wasm`, rotation-enabled KMS CMK, PITR + `DeletionProtection` DynamoDB ledgers, fail-closed `AWS_IAM` HTTP routes, WebSocket API, and 12 automated security & Lambda tests.
-
----
-
-## MCP Guardrail Server & CLI Freeze Gate
-
-```bash
-# Run Cedar-enforced stdio MCP server for Claude / Cursor / Strands / Antigravity
-npm run mcp
-
-# Gate CI/CD deploys during holiday freeze (exits 2 on DENY, 0 on ALLOW)
-node cli/frostlock.mjs ci-gate --service checkout-ledger --action DeployRelease --actor alice
-node cli/frostlock.mjs ci-gate --service promo-engine --action ShedTraffic --actor alice --lease-tier 1 --witnesses 1 --dry-run --sts-tag
-
-# Verify an exported Return-from-Vacation Compliance Audit Bundle 100% offline
-node cli/frostlock.mjs verify-bundle frostlock-audit-bundle-maya.json
-```
-
----
-
-## Verified Proof Gate Summary (66/66 Passing)
-
-| Suite | Result | What It Proves |
+| | What it is | Where |
 | :--- | :--- | :--- |
-| Python Strands Twin + Prompt-Injection Red-Team | **7/7 PASS** | Exact graph blast-radius proofs, handoff parsing, prompt-injection immunity |
-| Control Plane + Cedar WASM + 600-Trial Fuzzer + L4 TCP RST + Policy Lab + Bundle + Persistence + Race + E2E | **44/44 PASS** | Fail-closed Cedar invariants across 600 random trials, real TCP RST severance, crash-safe ledger, offline Ed25519 bundle verify |
-| MCP Guardrail Server + CI/CD Freeze Gate CLI | **2/2 PASS** | Live stdio JSON-RPC 2.0 MCP tool enforcement + CLI freeze exit codes |
-| AWS CDK v2 Security Assertions + Self-Contained AWS SDK v3 / Cedar WASM Lambda Bundle | **13/13 PASS** | Zero wildcard IAM, KMS/PITR/`DeletionProtection`, `AWS_IAM` routes, read-only Investigator, cold-start `lambda-bundle` Cedar WASM test |
-| Web UI TypeScript + Vite Production Build | **PASS** | Clean production SPA bundle (`316 kB`), visually audited in live browser (`0` console errors) |
-| Go `tsnet` Proxy (`proxy/`) | **2/2 PASS (Linux CI `-race`)** | Native Go 1.23 `go test -race -v ./...` + `go build` verified green in GitHub Actions (`prove-go-proxy`); real `//go:build tsnet` ready with `TS_AUTHKEY` |
+| 🎯 | **Jailbreak the Grinch.** Chat with a deliberately gullible AI on-call agent and try to trick it into wrecking checkout. It will try. Every action it reaches for is checked against Frostlock's Cedar rules first, and the board counts attacks vs. breaches. *The AI can be fooled. Frostlock can't.* | `/arena` |
+| 📱 | **Maya's phone.** Before she leaves, Maya records a 20-second voice handoff (Amazon Transcribe) that becomes structured guardrails. While she's away, her phone shows a calm snow globe that only shakes when two on-duty humans sign off a real SEV-1. When she's back, a "while you were away" letter is read aloud (Amazon Polly), and every paragraph links to a signed audit entry. | `/globe` |
+| ⏱️ | **Emergency access that dies on the exact second.** Break-glass access is a real AWS STS credential whose session policy denies everything after the expiry time, so it stops working at `00:00`, not 15 minutes later. `npm run watch:expiry` shows it flip live. | terminal + AWS console |
+| 🤖 | **Freeze your AI coding agent in one line.** `node cli/frostlock.mjs install claude-code --dir <repo>` adds a hook and an MCP server, so Claude Code (or Cursor) is stopped when it tries `cdk deploy`, `git push origin main` or `redis-cli FLUSHALL` during the freeze, with a friendly explanation and a safe alternative. | [docs/INSTALL-AGENT-FREEZE.md](docs/INSTALL-AGENT-FREEZE.md) |
+| 🧭 | **Control room, rules, two-person approval, replay.** The full operator console: service map, the Cedar rules with a "test a rule change before it ships" lab, the two-person approval flow (AWS Step Functions), and Maya's return-from-holiday replay with a signed, offline-verifiable bundle. | `/control` `/policies` `/saga` `/replay` `/demo` |
 
----
+## Built on AWS
 
-## Documentation & Launch Kit
+`npm run deploy:aws` deploys everything below into your own account with AWS CDK (one stack). Step-by-step guide: [docs/DEPLOY.md](docs/DEPLOY.md). Cost while running: about **$1.50/day** ([docs/COST.md](docs/COST.md)).
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Layered trust boundaries & component architecture
-- [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) — STRIDE + AI-agent threat model & hardening checklist
-- [docs/SAFETY.md](docs/SAFETY.md) — Formal fail-closed safety invariants
-- [docs/COST.md](docs/COST.md) — AWS monthly unit-cost & throttling cap model (~\$1.15/mo standby)
-- [docs/AS-BUILT.md](docs/AS-BUILT.md) — Brutally honest status matrix (local vs cloud/Go parity)
-- [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md) — Beat-by-beat 2:50 YouTube demo recording script
-- [docs/BUILDER-CENTER-POST.md](docs/BUILDER-CENTER-POST.md) — AWS Builder Center submission writeup
+| AWS service | What Frostlock uses it for |
+| :--- | :--- |
+| **Amazon ECS on AWS Fargate** + ALB + **Amazon CloudFront** | Hosts the app, its API and live WebSocket feed over HTTPS/WSS |
+| **Amazon Bedrock** (Amazon Nova) | The arena's AI agent (Converse API with tool use) and Maya's "while you were away" letter |
+| **Amazon Verified Permissions** | The same Cedar rules as a managed policy store (strict schema), cross-checking every decision |
+| **AWS STS** + **IAM** | Real expiring emergency credentials (session tags + time-bound session policy) and a kill switch |
+| **AWS Step Functions** + **AWS Lambda** | Two-person approval flow (`waitForTaskToken`), lease minting and revocation |
+| **Amazon EventBridge Scheduler** | Revokes each emergency pass at its expiry |
+| **Amazon DynamoDB** + **AWS KMS** | Lease registry and hash-chained audit ledger, encrypted with a customer-managed key, point-in-time recovery |
+| **Amazon Polly** / **Amazon Transcribe** | Reads Maya's letter aloud / turns her voice handoff into text |
+| **Amazon API Gateway** + **Amazon CloudWatch** | IAM-authenticated HTTP and WebSocket APIs, logs and alarms |
 
----
+Cedar itself is an AWS open-source project ([cedar-policy](https://github.com/cedar-policy)); Frostlock evaluates it locally with `@cedar-policy/cedar-wasm` and in the cloud with Verified Permissions.
 
-## AI Coding Tools Disclosure
+## Run it locally in 30 seconds (no AWS account needed)
 
-Built during Dec 19–20, 2026 for WeMakeDevs × AWS Winter Hacks using **Antigravity (Google DeepMind agentic IDE, powered by Gemini models)** for architecture iteration, TypeScript/Python/Go/Cedar/CDK implementation, property-based fuzz testing, and live browser QA verification. Every security guarantee and runtime claim is mechanically verified by `node scripts/prove.mjs` and documented transparently in [docs/AS-BUILT.md](docs/AS-BUILT.md).
+```bash
+npm run local               # app on http://127.0.0.1:4310  (arena, phone, control room…)
+npm run prove               # the full test gate (below)
+npm run demo:agent-freeze   # the coding-agent freeze, end to end
+node scripts/watch-expiry.mjs --simulate   # rehearse the expiry shot without AWS
+```
+
+Without AWS credentials everything runs in an offline mode that is clearly labelled in the UI (for example, the arena shows "Simulated agent (offline)" instead of "Live: Amazon Bedrock"). The deployed stack switches live mode on (`FROSTLOCK_AWS_LIVE=true`, `FROSTLOCK_BEDROCK=true`).
+
+## Tests
+
+`npm run prove` runs every suite:
+
+| Suite | Tests |
+| :--- | ---: |
+| Control plane: Cedar rules (incl. a 600-case fuzzer), arena (400 random attacks, 0 breaches), Maya's phone, signed ledger, leases, approvals, Verified Permissions mapping, operator token, end to end | 71 |
+| Coding-agent freeze: MCP server + Claude Code / Cursor hooks + installer | 20 |
+| AWS CDK stack: least-privilege IAM, Verified Permissions store, Fargate hosting, expiring credentials, Lambda bundle | 29 |
+| Python investigator (blast radius, handoff parsing, prompt-injection red team) | 7 |
+| Go proxy (race detector) | 2 |
+| Web UI type check + production build | ✓ |
+
+## How it stays safe (for engineers)
+
+- **Rules decide, not the model.** Every action from a person or an AI is checked against three strictly validated Cedar policy files ([policies/](policies/)). AI agents are forbidden from every mutating action, whatever they were told.
+- **Emergency passes are short and signed.** Each pass is an Ed25519-signed lease bound to one person, service, action and expiry. When it expires, the proxy resets the connection and refuses new ones; on AWS, the STS session policy denies everything after the expiry time.
+- **Two people for anything risky.** Risky actions need a dry run, a different on-duty witness and an exact consent phrase; breaking an owner's Do-Not-Disturb needs a SEV-1 and two witnesses.
+- **Nothing can be quietly rewritten.** Every decision goes into a SHA-256 hash-chained ledger; the return-from-holiday bundle can be verified offline with `node cli/frostlock.mjs verify-bundle`.
+- **Known limits.** The agent hook blocks known production commands and deploy wrappers, not every possible shell trick. On a public deploy, set `FROSTLOCK_OPERATOR_TOKEN` so only operators can lift the freeze.
+
+More: [ARCHITECTURE](docs/ARCHITECTURE.md) · [THREAT MODEL](docs/THREAT-MODEL.md) · [SAFETY](docs/SAFETY.md) · [AS-BUILT status](docs/AS-BUILT.md) · [DEMO SCRIPT](docs/DEMO-SCRIPT.md) · [WRITEUP](docs/BUILDER-CENTER-POST.md)
+
+## AI coding tools used
+
+Built during the event (Dec 17–20, 2026) with **Antigravity (Gemini models)** and **Claude Code (Claude Opus 5.5)**, used for design iteration, implementation, tests and UI review. Every runtime claim above is checked by `npm run prove`, and what is and isn't verified is listed in [docs/AS-BUILT.md](docs/AS-BUILT.md).
