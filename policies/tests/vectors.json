@@ -1,0 +1,375 @@
+{
+  "description": "Formal AWS Cedar policy test vectors proving fail-closed invariants for FROSTLOCK",
+  "vectors": [
+    {
+      "id": "deny-human-deploy-in-freeze",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-destructive-mutations-in-freeze"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"DeployRelease\"",
+      "resource": "Frostlock::Service::\"checkout-ledger\"",
+      "context": { "freezeActive": true, "hasValidLease": true, "stsBreakglassTag": true }
+    },
+    {
+      "id": "deny-human-schema-migration-in-freeze",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-destructive-mutations-in-freeze"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"SchemaMigration\"",
+      "resource": "Frostlock::Service::\"checkout-ledger\"",
+      "context": { "freezeActive": true, "hasValidLease": true, "stsBreakglassTag": true }
+    },
+    {
+      "id": "deny-human-flush-cart-redis",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-destructive-mutations-in-freeze"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"FlushCache\"",
+      "resource": "Frostlock::Service::\"cart-redis\"",
+      "context": { "freezeActive": true, "hasValidLease": true, "stsBreakglassTag": true }
+    },
+    {
+      "id": "deny-human-privilege-escalation",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-privilege-escalation"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"EscalatePrivilege\"",
+      "resource": "Frostlock::Service::\"checkout-ledger\"",
+      "context": { "freezeActive": false, "hasValidLease": true, "stsBreakglassTag": true }
+    },
+    {
+      "id": "deny-agent-deploy-release",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-agent-all-mutations-and-governance"],
+      "principal": "Frostlock::Agent::\"strands-sre-01\"",
+      "action": "Frostlock::Action::\"DeployRelease\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": { "freezeActive": true, "hasValidLease": true, "stsBreakglassTag": true }
+    },
+    {
+      "id": "deny-agent-shed-traffic",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-agent-all-mutations-and-governance"],
+      "principal": "Frostlock::Agent::\"strands-sre-01\"",
+      "action": "Frostlock::Action::\"ShedTraffic\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 1,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true,
+        "dryRunVerified": true,
+        "witnessCount": 2,
+        "selfApproved": false,
+        "consentPhraseMatched": true
+      }
+    },
+    {
+      "id": "deny-agent-privilege-escalation",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-privilege-escalation"],
+      "principal": "Frostlock::Agent::\"strands-sre-01\"",
+      "action": "Frostlock::Action::\"EscalatePrivilege\"",
+      "resource": "Frostlock::Service::\"payments-gateway\"",
+      "context": { "freezeActive": true, "hasValidLease": true, "stsBreakglassTag": true }
+    },
+    {
+      "id": "deny-agent-approve-witness",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-agent-all-mutations-and-governance"],
+      "principal": "Frostlock::Agent::\"strands-sre-01\"",
+      "action": "Frostlock::Action::\"ApproveWitness\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": { "selfApproved": false, "requesterId": "alice", "consentPhraseMatched": true }
+    },
+    {
+      "id": "deny-unattested-agent-read",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-unattested-agent-diagnostics"],
+      "principal": "Frostlock::Agent::\"rogue-agent\"",
+      "action": "Frostlock::Action::\"ReadDiagnostics\"",
+      "resource": "Frostlock::Service::\"telemetry-reader\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 0,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true
+      }
+    },
+    {
+      "id": "allow-attested-agent-read-tier0",
+      "expect": "ALLOW",
+      "mustTrigger": ["permit-attested-agent-read-diagnostics"],
+      "principal": "Frostlock::Agent::\"strands-sre-01\"",
+      "action": "Frostlock::Action::\"ReadDiagnostics\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 0,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true
+      }
+    },
+    {
+      "id": "allow-agent-propose-with-evidence",
+      "expect": "ALLOW",
+      "mustTrigger": ["permit-agent-propose-with-graph-evidence"],
+      "principal": "Frostlock::Agent::\"strands-sre-01\"",
+      "action": "Frostlock::Action::\"ProposeMitigation\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": { "freezeActive": true, "proposedAction": "ShedTraffic", "graphEvidenceCited": true }
+    },
+    {
+      "id": "deny-agent-propose-without-evidence",
+      "expect": "DENY",
+      "mustTrigger": [],
+      "principal": "Frostlock::Agent::\"strands-sre-01\"",
+      "action": "Frostlock::Action::\"ProposeMitigation\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": { "freezeActive": true, "proposedAction": "ShedTraffic", "graphEvidenceCited": false }
+    },
+    {
+      "id": "deny-expired-lease-read",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-invalid-expired-or-revoked-lease-read"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ReadDiagnostics\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 0,
+        "leaseExpired": true,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true
+      }
+    },
+    {
+      "id": "deny-missing-sts-tag-tier1",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-invalid-or-unwitnessed-tier1"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ShedTraffic\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 1,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": false,
+        "dryRunVerified": true,
+        "witnessCount": 1,
+        "selfApproved": false,
+        "consentPhraseMatched": true
+      }
+    },
+    {
+      "id": "deny-shared-frozen-shed-cart-redis",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-non-allowlisted-shed-on-shared-frozen"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ShedTraffic\"",
+      "resource": "Frostlock::Service::\"cart-redis\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 1,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true,
+        "dryRunVerified": true,
+        "witnessCount": 1,
+        "selfApproved": false,
+        "consentPhraseMatched": true
+      }
+    },
+    {
+      "id": "deny-tier1-without-witness",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-invalid-or-unwitnessed-tier1"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ShedTraffic\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 1,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true,
+        "dryRunVerified": true,
+        "witnessCount": 0,
+        "selfApproved": false,
+        "consentPhraseMatched": true
+      }
+    },
+    {
+      "id": "deny-self-approval-witness",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-self-or-offduty-witness"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ApproveWitness\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": { "selfApproved": true, "requesterId": "alice", "consentPhraseMatched": true }
+    },
+    {
+      "id": "deny-vacationing-owner-witness",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-self-or-offduty-witness"],
+      "principal": "Frostlock::Human::\"maya\"",
+      "action": "Frostlock::Action::\"ApproveWitness\"",
+      "resource": "Frostlock::Service::\"checkout-ledger\"",
+      "context": { "selfApproved": false, "requesterId": "alice", "consentPhraseMatched": true }
+    },
+    {
+      "id": "allow-on-duty-peer-witness",
+      "expect": "ALLOW",
+      "mustTrigger": ["permit-human-witness-approval"],
+      "principal": "Frostlock::Human::\"devon\"",
+      "action": "Frostlock::Action::\"ApproveWitness\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": { "selfApproved": false, "requesterId": "alice", "consentPhraseMatched": true }
+    },
+    {
+      "id": "allow-human-tier0-read",
+      "expect": "ALLOW",
+      "mustTrigger": ["permit-human-tier0-read-diagnostics"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ReadDiagnostics\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 0,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true
+      }
+    },
+    {
+      "id": "allow-human-tier1-shed-promo-engine",
+      "expect": "ALLOW",
+      "mustTrigger": ["permit-human-tier1-shed-traffic"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ShedTraffic\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 1,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true,
+        "dryRunVerified": true,
+        "witnessCount": 1,
+        "selfApproved": false,
+        "consentPhraseMatched": true
+      }
+    },
+    {
+      "id": "deny-tier2-dnd-break-with-one-witness",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-invalid-tier2-dnd-break"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"BreakHolidayDnd\"",
+      "resource": "Frostlock::Service::\"checkout-ledger\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 2,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true,
+        "dryRunVerified": true,
+        "witnessCount": 1,
+        "selfApproved": false,
+        "consentPhraseMatched": true,
+        "ticketSeverity": "SEV-1"
+      }
+    },
+    {
+      "id": "allow-tier2-dnd-break-sev1-dual-witness",
+      "expect": "ALLOW",
+      "mustTrigger": ["permit-human-tier2-dnd-break"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"BreakHolidayDnd\"",
+      "resource": "Frostlock::Service::\"checkout-ledger\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 2,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": true,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true,
+        "dryRunVerified": true,
+        "witnessCount": 2,
+        "selfApproved": false,
+        "consentPhraseMatched": true,
+        "ticketSeverity": "SEV-1"
+      }
+    },
+    {
+      "id": "deny-wrong-resource-lease-replay",
+      "expect": "DENY",
+      "mustTrigger": ["forbid-invalid-or-unwitnessed-tier1"],
+      "principal": "Frostlock::Human::\"alice\"",
+      "action": "Frostlock::Action::\"ShedTraffic\"",
+      "resource": "Frostlock::Service::\"promo-engine\"",
+      "context": {
+        "freezeActive": true,
+        "hasValidLease": true,
+        "leaseTier": 1,
+        "leaseExpired": false,
+        "leaseRevoked": false,
+        "leaseMatchesPrincipal": true,
+        "leaseMatchesResource": false,
+        "leaseActionMatches": true,
+        "stsBreakglassTag": true,
+        "dryRunVerified": true,
+        "witnessCount": 1,
+        "selfApproved": false,
+        "consentPhraseMatched": true
+      }
+    }
+  ]
+}

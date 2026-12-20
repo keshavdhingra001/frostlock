@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+cdk.out/
+infra/lambda-bundle/
+coverage/
+*.log
+.env
+.env.local
+.frostlock-data/
+proxy/frostlock-proxy
+proxy/frostlock-proxy.exe
+*.tsbuildinfo

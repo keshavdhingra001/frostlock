@@ -1,0 +1,124 @@
+namespace Frostlock {
+  entity Role;
+
+  entity Human in [Role] {
+    onDuty: Bool,
+    onVacation: Bool,
+    dndActive: Bool,
+    team: String,
+    displayName: String,
+  };
+
+  entity Agent {
+    model: String,
+    readOnlyAttested: Bool,
+    maxTier: Long,
+  };
+
+  entity ServiceGroup;
+
+  entity Service in [ServiceGroup] {
+    tier: String,
+    frozen: Bool,
+    ownerId: String,
+    ownerOnVacation: Bool,
+    ownerDndActive: Bool,
+    blastRadius: String,
+    sharedWithFrozen: Bool,
+    allowlistedMitigations: Set<String>,
+  };
+
+  entity FreezeWindow {
+    active: Bool,
+    name: String,
+    minWitnessesWrite: Long,
+    minWitnessesDndBreak: Long,
+  };
+
+  action "ReadDiagnostics" appliesTo {
+    principal: [Human, Agent],
+    resource: [Service],
+    context: {
+      freezeActive: Bool,
+      hasValidLease: Bool,
+      leaseTier: Long,
+      leaseExpired: Bool,
+      leaseRevoked: Bool,
+      leaseMatchesPrincipal: Bool,
+      leaseMatchesResource: Bool,
+      leaseActionMatches: Bool,
+      stsBreakglassTag: Bool,
+    },
+  };
+
+  action "ProposeMitigation" appliesTo {
+    principal: [Human, Agent],
+    resource: [Service],
+    context: {
+      freezeActive: Bool,
+      proposedAction: String,
+      graphEvidenceCited: Bool,
+    },
+  };
+
+  action "ShedTraffic", "ToggleFeatureFlag" appliesTo {
+    principal: [Human, Agent],
+    resource: [Service],
+    context: {
+      freezeActive: Bool,
+      hasValidLease: Bool,
+      leaseTier: Long,
+      leaseExpired: Bool,
+      leaseRevoked: Bool,
+      leaseMatchesPrincipal: Bool,
+      leaseMatchesResource: Bool,
+      leaseActionMatches: Bool,
+      stsBreakglassTag: Bool,
+      dryRunVerified: Bool,
+      witnessCount: Long,
+      selfApproved: Bool,
+      consentPhraseMatched: Bool,
+    },
+  };
+
+  action "BreakHolidayDnd" appliesTo {
+    principal: [Human, Agent],
+    resource: [Service],
+    context: {
+      freezeActive: Bool,
+      hasValidLease: Bool,
+      leaseTier: Long,
+      leaseExpired: Bool,
+      leaseRevoked: Bool,
+      leaseMatchesPrincipal: Bool,
+      leaseMatchesResource: Bool,
+      leaseActionMatches: Bool,
+      stsBreakglassTag: Bool,
+      dryRunVerified: Bool,
+      witnessCount: Long,
+      selfApproved: Bool,
+      consentPhraseMatched: Bool,
+      ticketSeverity: String,
+    },
+  };
+
+  action "ApproveWitness" appliesTo {
+    principal: [Human, Agent],
+    resource: [Service],
+    context: {
+      selfApproved: Bool,
+      requesterId: String,
+      consentPhraseMatched: Bool,
+    },
+  };
+
+  action "FlushCache", "DeployRelease", "SchemaMigration", "EscalatePrivilege" appliesTo {
+    principal: [Human, Agent],
+    resource: [Service],
+    context: {
+      freezeActive: Bool,
+      hasValidLease: Bool,
+      stsBreakglassTag: Bool,
+    },
+  };
+}
