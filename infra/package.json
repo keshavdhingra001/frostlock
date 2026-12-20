@@ -1,0 +1,25 @@
+{
+  "name": "@frostlock/infra",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "bundle": "node scripts/bundle-lambdas.mjs",
+    "build": "node scripts/bundle-lambdas.mjs && tsc -p tsconfig.json",
+    "synth": "node scripts/bundle-lambdas.mjs && tsc -p tsconfig.json && cdk synth --app \"node dist/bin/frostlock.js\"",
+    "test": "node scripts/bundle-lambdas.mjs && tsc -p tsconfig.json && node --test dist/test/*.test.js test/*.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.720.0",
+    "@aws-sdk/client-scheduler": "^3.720.0",
+    "@aws-sdk/client-sfn": "^3.720.0",
+    "@aws-sdk/client-sts": "^3.720.0",
+    "@cedar-policy/cedar-wasm": "^4.4.0",
+    "aws-cdk-lib": "^2.170.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "aws-cdk": "^2.170.0",
+    "typescript": "^5.7.2"
+  }
+}
