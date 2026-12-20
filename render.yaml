@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: frostlock-control-plane
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "4310"
+      - key: PROXY_PORT
+        value: "4311"
+      - key: FROSTLOCK_PYTHON
+        value: python3

@@ -1205,9 +1205,10 @@ export async function startFrostlockServer(options?: {
   tickInterval.unref?.();
 
   const port = options?.port ?? Number(process.env.PORT ?? 4310);
+  const host = process.env.HOST ?? '127.0.0.1';
   await new Promise<void>((resolve, reject) => {
     server.on('error', reject);
-    server.listen(port, '127.0.0.1', () => resolve());
+    server.listen(port, host, () => resolve());
   });
   const addr = server.address();
   const actualPort = addr && typeof addr === 'object' ? addr.port : port;
