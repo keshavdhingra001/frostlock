@@ -1,4 +1,7 @@
 import fs from 'node:fs';
+import { timingSafeEqual } from 'node:crypto';
+import { handleExtensionRoutes, type ExtensionContext } from './extensions.js';
+import { crossCheckWithAvp, isAvpConfigured } from './aws/avp.js';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,6 +99,8 @@ const CedarEvalSchema = z.object({
   action: z.string().min(1),
   resource: z.string().min(1),
   context: z.record(z.unknown()).default({}),
+  /** 'lab' = an experiment on the Rules page; kept in the ledger but left out of Maya's replay. */
+  source: z.enum(['lab', 'incident']).optional(),
 });
 
 const LeaseRequestSchema = z.object({
@@ -133,16 +138,21 @@ function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
+    let tooLarge = false;
     req.on('data', (chunk: Buffer) => {
+      if (tooLarge) return;
       size += chunk.length;
       if (size > 1_048_576) {
+        // Reject (-> 413) but keep the socket alive long enough to send the response; the rest is drained and dropped.
+        tooLarge = true;
+        chunks.length = 0;
         reject(new Error('REQUEST_BODY_TOO_LARGE'));
-        req.destroy();
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (tooLarge) return;
       const raw = Buffer.concat(chunks).toString('utf8');
       if (!raw.trim()) {
         resolve({});
@@ -163,10 +173,33 @@ function sendJson(res: http.ServerResponse, status: number, payload: unknown): v
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
     'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'content-type, x-frostlock-lease',
+    'access-control-allow-headers': 'content-type, x-frostlock-lease, x-frostlock-operator',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
   });
   res.end(JSON.stringify(payload));
+}
+
+/**
+ * Routes that mutate the shared operator state. Everything the public pages need
+ * (arena attack, globe, cedar evaluate, diff-lab, investigate, blast radius,
+ * saga/lease flows used by the tour) is deliberately NOT in this list.
+ */
+export function isOperatorRoute(pathname: string): boolean {
+  return (
+    pathname === '/api/controls/freeze' ||
+    pathname.startsWith('/api/controls/service/') ||
+    pathname.startsWith('/api/controls/actor/') ||
+    pathname === '/api/demo/reset' ||
+    pathname === '/api/topology/import' ||
+    /^\/api\/presets\/[^/]+\/activate$/.test(pathname)
+  );
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
 }
 
 export async function startFrostlockServer(options?: {
@@ -174,7 +207,10 @@ export async function startFrostlockServer(options?: {
   proxyPort?: number;
   dataDir?: string;
   externalProxyUrl?: string;
+  operatorToken?: string;
 }): Promise<FrostlockRuntime> {
+  // Optional operator gate for public deploys. Unset = open (local demo behaviour).
+  const operatorToken = (options?.operatorToken ?? process.env.FROSTLOCK_OPERATOR_TOKEN ?? '').trim();
   const externalProxyUrl = (options?.externalProxyUrl ?? process.env.FROSTLOCK_EXTERNAL_PROXY_URL ?? '').replace(/\/+$/, '');
   const mode: RuntimeMode = process.env.TS_AUTHKEY
     ? 'REAL_TSNET'
@@ -450,6 +486,17 @@ export async function startFrostlockServer(options?: {
     req.end();
   }
 
+  const extensionCtx: ExtensionContext = {
+    cedar,
+    ledger,
+    getActors: () => actors,
+    getServices: () => hydratedServices(),
+    getFreezeWindow: () => freezeWindow,
+    broadcast,
+    sendJson,
+    readJsonBody,
+  };
+
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
 
@@ -459,6 +506,21 @@ export async function startFrostlockServer(options?: {
     }
 
     try {
+      if (operatorToken && req.method === 'POST' && isOperatorRoute(url.pathname)) {
+        const supplied = req.headers['x-frostlock-operator'];
+        const given = Array.isArray(supplied) ? supplied[0] : supplied;
+        if (!given || !constantTimeEqual(given, operatorToken)) {
+          sendJson(res, 401, {
+            ok: false,
+            error: 'OPERATOR_TOKEN_REQUIRED',
+            reason: 'This control changes the shared demo. It needs the operator token (x-frostlock-operator header).',
+          });
+          return;
+        }
+      }
+
+      if (await handleExtensionRoutes(req, res, url, extensionCtx)) return;
+
       if (req.method === 'GET' && url.pathname === '/api/health') {
         sendJson(res, 200, {
           ok: true,
@@ -515,11 +577,25 @@ export async function startFrostlockServer(options?: {
             determiningPolicies: result.determiningPolicies,
             errors: result.errors,
             latencyMs: result.latencyMs,
+            source: body.source ?? 'incident',
           },
         });
+        // Cross-check the local Cedar decision against Amazon Verified Permissions when deployed on AWS.
+        const avp = isAvpConfigured()
+          ? await crossCheckWithAvp(
+              {
+                principal: result.principal,
+                action: result.action,
+                resource: result.resource,
+                context: body.context,
+                entities: cedar.buildEntities(actors, services, freezeWindow),
+              } as never,
+              result,
+            ).catch((err: unknown) => ({ error: String(err) }))
+          : null;
         broadcast('cedar_event', result);
         broadcast('state_update', snapshotState());
-        sendJson(res, 200, result);
+        sendJson(res, 200, avp ? { ...result, avp } : result);
         return;
       }
 
@@ -619,8 +695,9 @@ export async function startFrostlockServer(options?: {
           await tcpManager.openTunnel(outcome.lease);
         }
         broadcast('state_update', snapshotState());
-        const statusCode = outcome.error ? 403 : 200;
-        sendJson(res, statusCode, outcome);
+        // An expected refusal (self-approval, wrong phrase, vacationing witness) is a normal
+        // business outcome, not a transport error: answer 200 with ok:false + reason.
+        sendJson(res, 200, { ...outcome, ok: !outcome.error, reason: outcome.error ?? null });
         return;
       }
 
@@ -1126,7 +1203,7 @@ export async function startFrostlockServer(options?: {
       }
 
       // Serve static built UI & shared docs/assets (including compressed WebM demo with HTTP 206 Range seeking)
-      if (req.method === 'GET' && !url.pathname.startsWith('/api/')) {
+      if ((req.method === 'GET' || req.method === 'HEAD') && !url.pathname.startsWith('/api/')) {
         const safePath = path.normalize(url.pathname).replace(/^(\.\.(\/|\\|$))+/, '');
         let filePath = path.join(WEB_DIST_DIR, safePath === '/' ? 'index.html' : safePath);
         if (url.pathname.startsWith('/assets/') && !fs.existsSync(filePath)) {
@@ -1154,7 +1231,8 @@ export async function startFrostlockServer(options?: {
                 'content-range': `bytes ${start}-${end}/${stat.size}`,
                 'content-length': end - start + 1,
               });
-              fs.createReadStream(filePath, { start, end }).pipe(res);
+              if (req.method === 'HEAD') res.end();
+              else fs.createReadStream(filePath, { start, end }).pipe(res);
               return;
             }
           }
@@ -1163,7 +1241,8 @@ export async function startFrostlockServer(options?: {
             'accept-ranges': 'bytes',
             'content-length': stat.size,
           });
-          fs.createReadStream(filePath).pipe(res);
+          if (req.method === 'HEAD') res.end();
+          else fs.createReadStream(filePath).pipe(res);
           return;
         }
       }
@@ -1172,6 +1251,15 @@ export async function startFrostlockServer(options?: {
     } catch (err) {
       if (err instanceof z.ZodError) {
         sendJson(res, 400, { error: 'VALIDATION_ERROR', details: err.flatten() });
+        return;
+      }
+      if (err instanceof Error && err.message === 'INVALID_JSON') {
+        sendJson(res, 400, { error: 'INVALID_JSON', message: 'Request body is not valid JSON.' });
+        return;
+      }
+      if (err instanceof Error && err.message === 'REQUEST_BODY_TOO_LARGE') {
+        res.setHeader('connection', 'close');
+        sendJson(res, 413, { error: 'REQUEST_BODY_TOO_LARGE', message: 'Request body exceeds 1 MiB.' });
         return;
       }
       sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });

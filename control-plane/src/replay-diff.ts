@@ -93,7 +93,7 @@ export function buildReplayDiff(params: {
   const blockedEntries = params.ledgerEntries.filter(
     (e) =>
       (e.eventType === 'TUNNEL_REJECTED' ||
-        (e.eventType === 'CEDAR_DECISION' && String(e.payload.decision) === 'DENY')) &&
+        (e.eventType === 'CEDAR_DECISION' && String(e.payload.decision) === 'DENY' && e.payload.source !== 'lab')) &&
       (isAll || !e.serviceId || relatedServices.has(e.serviceId)),
   );
   const aiInvestigations = params.ledgerEntries
