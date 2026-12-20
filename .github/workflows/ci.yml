@@ -60,6 +60,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
+          cache: false
 
       - name: Test Go break-glass proxy (local build tag, race detector)
         working-directory: proxy

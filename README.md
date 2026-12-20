@@ -66,7 +66,7 @@ node cli/frostlock.mjs verify-bundle frostlock-audit-bundle-maya.json
 | MCP Guardrail Server + CI/CD Freeze Gate CLI | **2/2 PASS** | Live stdio JSON-RPC 2.0 MCP tool enforcement + CLI freeze exit codes |
 | AWS CDK v2 Security Assertions + Self-Contained AWS SDK v3 / Cedar WASM Lambda Bundle | **13/13 PASS** | Zero wildcard IAM, KMS/PITR/`DeletionProtection`, `AWS_IAM` routes, read-only Investigator, cold-start `lambda-bundle` Cedar WASM test |
 | Web UI TypeScript + Vite Production Build | **PASS** | Clean production SPA bundle (`316 kB`), visually audited in live browser (`0` console errors) |
-| Go `tsnet` Proxy (`proxy/`) | **CI / Docker** | Runs `go test -race ./...` in GitHub Actions (`.github/workflows/ci.yml`) or Docker `golang:1.23-alpine` |
+| Go `tsnet` Proxy (`proxy/`) | **2/2 PASS (Linux CI `-race`)** | Native Go 1.23 `go test -race -v ./...` + `go build` verified green in GitHub Actions (`prove-go-proxy`); real `//go:build tsnet` ready with `TS_AUTHKEY` |
 
 ---
 
