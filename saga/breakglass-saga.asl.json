@@ -1,0 +1,194 @@
+{
+  "Comment": "FROSTLOCK Dual-Custody Break-Glass & Holiday DND Escalation Saga (canonical source of truth mirrored by control-plane/src/saga-engine.ts)",
+  "StartAt": "EvaluateCedarPolicy",
+  "TimeoutSeconds": 1800,
+  "States": {
+    "EvaluateCedarPolicy": {
+      "Type": "Task",
+      "Resource": "${CedarEvaluatorFunctionArn}",
+      "Comment": "Fail-closed formal AWS Cedar evaluation against freeze-core, agent-bounds, and breakglass-leases policies.",
+      "ResultPath": "$.cedarDecision",
+      "Next": "CheckCedarDecision",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "DeniedFailClosed"
+        }
+      ]
+    },
+    "CheckCedarDecision": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.cedarDecision.decision",
+          "StringEquals": "ALLOW",
+          "Next": "RouteByTier"
+        }
+      ],
+      "Default": "DeniedFailClosed"
+    },
+    "RouteByTier": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.tier",
+          "NumericEquals": 0,
+          "Next": "AutoApproveTier0"
+        },
+        {
+          "Variable": "$.tier",
+          "NumericEquals": 1,
+          "Next": "RequireDryRunProof"
+        },
+        {
+          "Variable": "$.tier",
+          "NumericEquals": 2,
+          "Next": "RequireDryRunProof"
+        }
+      ],
+      "Default": "DeniedFailClosed"
+    },
+    "AutoApproveTier0": {
+      "Type": "Pass",
+      "Comment": "Tier 0 read-only diagnostic leases auto-approve with immutable audit logging.",
+      "Next": "MintEphemeralLease"
+    },
+    "RequireDryRunProof": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.dryRunVerified", "BooleanEquals": true },
+            { "Variable": "$.tier", "NumericEquals": 1 }
+          ],
+          "Next": "WaitForPeerWitness"
+        },
+        {
+          "And": [
+            { "Variable": "$.dryRunVerified", "BooleanEquals": true },
+            { "Variable": "$.tier", "NumericEquals": 2 },
+            { "Variable": "$.ticketSeverity", "StringEquals": "SEV-1" }
+          ],
+          "Next": "WaitForDualDndWitnesses"
+        }
+      ],
+      "Default": "DeniedFailClosed"
+    },
+    "WaitForPeerWitness": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "TimeoutSeconds": 600,
+      "Parameters": {
+        "FunctionName": "${WitnessDispatcherFunctionArn}",
+        "Payload": {
+          "executionId.$": "$$.Execution.Id",
+          "taskToken.$": "$$.Task.Token",
+          "requiredWitnesses": 1,
+          "expectedConsentPhrase.$": "$.expectedConsentPhrase",
+          "requesterId.$": "$.requesterId",
+          "targetServiceId.$": "$.targetServiceId",
+          "action.$": "$.action",
+          "dryRunDigest.$": "$.dryRunDigest"
+        }
+      },
+      "ResultPath": "$.witnessResult",
+      "Next": "ReVerifyCedarWithWitness",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "DeniedFailClosed"
+        }
+      ]
+    },
+    "WaitForDualDndWitnesses": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "TimeoutSeconds": 600,
+      "Parameters": {
+        "FunctionName": "${DndEscalationFunctionArn}",
+        "Payload": {
+          "executionId.$": "$$.Execution.Id",
+          "taskToken.$": "$$.Task.Token",
+          "requiredWitnesses": 2,
+          "expectedConsentPhrase.$": "$.expectedConsentPhrase",
+          "requesterId.$": "$.requesterId",
+          "targetServiceId.$": "$.targetServiceId",
+          "ticketSeverity.$": "$.ticketSeverity",
+          "dryRunDigest.$": "$.dryRunDigest"
+        }
+      },
+      "ResultPath": "$.witnessResult",
+      "Next": "ReVerifyCedarWithWitness",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "DeniedFailClosed"
+        }
+      ]
+    },
+    "ReVerifyCedarWithWitness": {
+      "Type": "Task",
+      "Resource": "${CedarEvaluatorFunctionArn}",
+      "Comment": "TOCTOU defense: re-verify formal Cedar policy with collected witness attestations before minting STS lease.",
+      "ResultPath": "$.reverifyDecision",
+      "Next": "CheckReVerifyDecision",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "DeniedFailClosed"
+        }
+      ]
+    },
+    "CheckReVerifyDecision": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.reverifyDecision.decision",
+          "StringEquals": "ALLOW",
+          "Next": "MintEphemeralLease"
+        }
+      ],
+      "Default": "DeniedFailClosed"
+    },
+    "MintEphemeralLease": {
+      "Type": "Task",
+      "Resource": "${LeaseMinterFunctionArn}",
+      "Comment": "Atomically writes lease via DynamoDB ConditionExpression, mints Ed25519 token + tag-scoped STS session (frostlock:breakglass=true).",
+      "ResultPath": "$.lease",
+      "Next": "ScheduleExactRevocation",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "DeniedFailClosed"
+        }
+      ]
+    },
+    "ScheduleExactRevocation": {
+      "Type": "Task",
+      "Resource": "${RevocationSchedulerFunctionArn}",
+      "Comment": "Creates one-shot EventBridge Scheduler trigger at exact expiresAt timestamp to revoke STS & sever proxy tunnel.",
+      "ResultPath": "$.revocationSchedule",
+      "Next": "RecordReturnReplayDiff"
+    },
+    "RecordReturnReplayDiff": {
+      "Type": "Task",
+      "Resource": "${ReplayDiffFunctionArn}",
+      "Comment": "Appends exception entry into owner's Return-from-Vacation Replay Diff and SHA-256 hash-chained ledger.",
+      "ResultPath": "$.replayDiffRef",
+      "Next": "Completed"
+    },
+    "Completed": {
+      "Type": "Succeed"
+    },
+    "DeniedFailClosed": {
+      "Type": "Fail",
+      "Error": "FrostlockAccessDenied",
+      "Cause": "Request failed formal Cedar policy, dry-run proof, witness quorum, consent phrase, or TOCTOU re-verification."
+    }
+  }
+}
