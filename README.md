@@ -6,8 +6,8 @@ Built for **WeMakeDevs × AWS Winter Hacks 2026**: *make winter easier for someo
 
 ![Frostlock home](docs/assets/frostlock-poster.png)
 
-> **Live on AWS:** `https://<your-cloudfront-domain>` (printed by `npm run deploy:aws`, see [docs/DEPLOY.md](docs/DEPLOY.md))
-> **Demo video (under 3 min):** `https://youtu.be/<id>`
+> **Live on AWS (ECS Fargate + ALB, `ap-south-1`):** http://Frostl-Hosti-sT4SdziJWzbO-363792136.ap-south-1.elb.amazonaws.com (deployed via AWS CDK, see [docs/DEPLOY.md](docs/DEPLOY.md))
+> **Interactive Landing & Demo Video:** [`docs/assets/frostlock-demo.webm`](docs/assets/frostlock-demo.webm) (also embedded in [docs/index.html](docs/index.html))
 
 ---
 
