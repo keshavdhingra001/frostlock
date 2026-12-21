@@ -4,10 +4,10 @@
 
 Built for **WeMakeDevs × AWS Winter Hacks 2026**: *make winter easier for someone.*
 
-https://github.com/user-attachments/assets/2a9cf057-280c-4b71-9258-f2abcc85c09a
+https://github.com/user-attachments/assets/2293e229-95fb-4429-8077-c3b973b2be60
 
 > **Live on AWS (`ap-south-1`, ECS Fargate + ALB):** http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/ (deployed via AWS CDK — [docs/DEPLOY.md](docs/DEPLOY.md))
-> **Full 2:34 Demo Video:** Plays inline above (also bundled at [`docs/assets/frostlock-demo.mp4`](docs/assets/frostlock-demo.mp4), 3.76 MB)
+> **Full 2:34 Demo Video:** Plays inline above (also bundled at [`docs/assets/frostlock-demo.mp4`](docs/assets/frostlock-demo.mp4), 3.80 MB)
 
 ---
 
