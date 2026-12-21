@@ -52,6 +52,21 @@ export class FrostlockStack extends cdk.Stack {
       removalPolicy: retainData ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
       pendingWindow: retainData ? undefined : cdk.Duration.days(7),
     });
+    // CloudWatch Logs requires an explicit KMS key policy statement scoped to this account/region's log groups.
+    this.kmsKey.addToResourcePolicy(
+      new iam.PolicyStatement({
+        sid: 'AllowCloudWatchLogsEncryption',
+        effect: iam.Effect.ALLOW,
+        principals: [new iam.ServicePrincipal(`logs.${cdk.Aws.REGION}.amazonaws.com`)],
+        actions: ['kms:Encrypt*', 'kms:Decrypt*', 'kms:ReEncrypt*', 'kms:GenerateDataKey*', 'kms:Describe*'],
+        resources: ['*'],
+        conditions: {
+          ArnLike: {
+            'kms:EncryptionContext:aws:logs:arn': `arn:aws:logs:${cdk.Aws.REGION}:${cdk.Aws.ACCOUNT_ID}:log-group:*`,
+          },
+        },
+      }),
+    );
 
     this.ledger = new FrostlockLedgerConstruct(this, 'Ledger', {
       kmsKey: this.kmsKey,
