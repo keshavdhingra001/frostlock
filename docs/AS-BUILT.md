@@ -23,4 +23,4 @@ Python 7 · Control plane 71 · Coding-agent freeze 20 · AWS CDK 29 · Go 2 · 
 ## Remaining account-verification upgrades (zero code changes needed)
 
 1. Once AWS India PAN verification flips `Pending` → `Verified`, re-run `cdk deploy` with `-c cloudFront=true` to attach HTTPS/WSS CloudFront and automatically activate live **Amazon Bedrock Nova** (`apac.amazon.nova-pro-v1:0`).
-2. Record updated 3-minute walkthrough video ([DEMO-SCRIPT.md](DEMO-SCRIPT.md)) showing the live AWS console + `watch-expiry.mjs`.
+2. **Demo video (published):** https://youtu.be/OBK9ruUoRKQ (2:34, Unlisted, live AWS architecture + live AWS STS expiry + Amazon Polly Neural narration).
