@@ -271,10 +271,11 @@ export function LandingPage({ onNavigate }: { onNavigate: (path: string) => void
                 controls
                 playsInline
                 preload="metadata"
-                poster="/assets/frostlock-poster.png"
+                poster="/assets/frostlock-video-thumb.png"
                 style={{ width: '100%', display: 'block', maxHeight: 620, background: 'var(--ink-0)' }}
                 onError={() => setVideoFailed(true)}
               >
+                <source src="/assets/frostlock-demo.mp4" type="video/mp4" />
                 <source src="/assets/frostlock-demo.webm" type="video/webm" onError={() => setVideoFailed(true)} />
               </video>
             )}
@@ -292,7 +293,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (path: string) => void
               </li>
             ))}
             <li>
-              <a className="chapter chapter-dl" href="/assets/frostlock-demo.webm" download>
+              <a className="chapter chapter-dl" href="/assets/frostlock-demo.mp4" download>
                 <span className="chapter-t mono"><Download size={12} /></span>
                 <span className="chapter-l">Download the recording</span>
               </a>

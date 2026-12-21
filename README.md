@@ -4,10 +4,10 @@
 
 Built for **WeMakeDevs × AWS Winter Hacks 2026**: *make winter easier for someone.*
 
-[![Watch the 2:34 Frostlock Demo on YouTube](docs/assets/frostlock-poster.png)](https://youtu.be/OBK9ruUoRKQ)
+[![▶ Watch the 2:34 Frostlock Demo on YouTube](docs/assets/frostlock-video-thumb.png)](https://youtu.be/OBK9ruUoRKQ)
 
 > **Live on AWS (`ap-south-1`, ECS Fargate + ALB):** http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/ (deployed via AWS CDK — [docs/DEPLOY.md](docs/DEPLOY.md))
-> **Demo Video (2:34, YouTube):** https://youtu.be/OBK9ruUoRKQ — full UI walkthrough + live AWS architecture & STS exact-second expiry proof
+> **Demo Video (2:34):** [**▶ Watch on YouTube**](https://youtu.be/OBK9ruUoRKQ) · [**Play/Download Compressed MP4 (5.5 MB)**](docs/assets/frostlock-demo.mp4)
 
 ---
 
