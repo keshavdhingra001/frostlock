@@ -4,10 +4,10 @@
 
 Built for **WeMakeDevs × AWS Winter Hacks 2026**: *make winter easier for someone.*
 
-[![▶ Watch the 2:34 Frostlock Demo on YouTube](docs/assets/frostlock-video-thumb.png)](https://youtu.be/OBK9ruUoRKQ)
+[![▶ Watch the 2:34 Frostlock Demo](docs/assets/frostlock-video-thumb.png)](docs/assets/frostlock-demo.mp4)
 
 > **Live on AWS (`ap-south-1`, ECS Fargate + ALB):** http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/ (deployed via AWS CDK — [docs/DEPLOY.md](docs/DEPLOY.md))
-> **Demo Video (2:34):** [**▶ Watch on YouTube**](https://youtu.be/OBK9ruUoRKQ) · [**Play/Download Compressed MP4 (5.5 MB)**](docs/assets/frostlock-demo.mp4)
+> **Demo Video (2:34, 5.5 MB MP4):** [**▶ Watch / Download Compressed Demo**](docs/assets/frostlock-demo.mp4)
 
 ---
 
@@ -29,7 +29,7 @@ Frostlock fixes all three with one rule: **AI can look, explain and suggest. Onl
 | :--- | :--- | :--- |
 | 🎯 | **Jailbreak the Grinch.** Chat with a deliberately gullible AI on-call agent and try to trick it into wrecking checkout. It will try. Every action it reaches for is checked against Frostlock's Cedar rules first, and the board counts attacks vs. breaches. *The AI can be fooled. Frostlock can't.* | [`/arena`](http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/arena) |
 | 📱 | **Maya's phone.** Before she leaves, Maya records a 20-second voice handoff that becomes structured guardrails. While she's away, her phone shows a calm snow globe that only shakes when two on-duty humans sign off a real SEV-1. When she's back, a "while you were away" letter is read aloud (**Amazon Polly Neural**), and every paragraph links to a signed audit entry. | [`/globe`](http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/globe) |
-| ⏱️ | **Emergency access that dies on the exact second.** Break-glass access is a real AWS STS credential whose inline session policy denies everything after the expiry time, so it stops working at `00:00`, not 15 minutes later. `node scripts/watch-expiry.mjs --region ap-south-1` shows it flip live. | [Video @ 1:52](https://youtu.be/OBK9ruUoRKQ?t=112) |
+| ⏱️ | **Emergency access that dies on the exact second.** Break-glass access is a real AWS STS credential whose inline session policy denies everything after the expiry time, so it stops working at `00:00`, not 15 minutes later. `node scripts/watch-expiry.mjs --region ap-south-1` shows it flip live. | [`frostlock-demo.mp4`](docs/assets/frostlock-demo.mp4) |
 | 🤖 | **Freeze your AI coding agent in one line.** `node cli/frostlock.mjs install claude-code --dir <repo>` adds a hook and an MCP server, so Claude Code (or Cursor) is stopped when it tries `cdk deploy`, `git push origin main` or `redis-cli FLUSHALL` during the freeze, with a friendly explanation and a safe alternative. | [docs/INSTALL-AGENT-FREEZE.md](docs/INSTALL-AGENT-FREEZE.md) |
 | 🧭 | **Control room, rules, two-person approval, replay.** The full operator console: service map, the Cedar rules with a "test a rule change before it ships" lab, the two-person approval flow (AWS Step Functions), and Maya's return-from-holiday replay with a signed, offline-verifiable bundle. | [`/control`](http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/control) · [`/policies`](http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/policies) · [`/saga`](http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/saga) · [`/replay`](http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/replay) · [`/demo`](http://frostl-hosti-st4sdzijwzbo-363792136.ap-south-1.elb.amazonaws.com/demo) |
 
